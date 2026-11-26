@@ -24,6 +24,7 @@ before writing a single line.
 - When debugging Smalltalk code, consult the `smalltalk-debugger` skill.
   - In particular, focus on the troubleshooting and UI debugging sections.
 - Always write documentation in English.
+- When editing `docs/scripting.md` or `docs/orchestration-groups.md`, copy the same content to `skills/ab-scripting-feature-dev/references/scripting-dsl.md` / `orchestration-groups.md`. Skills are distributed standalone and cannot reach `docs/`.
 - Follow TDD.
 - Do not make grand, too-deep plans. Just proceed step by step with user feedback.
 

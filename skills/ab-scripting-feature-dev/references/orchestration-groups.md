@@ -1,5 +1,3 @@
-> Bundled snapshot for the `scripting-feature-dev` skill. If the current repository has its own `docs/orchestration-groups.md`, prefer that — it may be newer than this copy. Canonical source: https://github.com/mumez/pharo-agentic-browser/blob/main/docs/orchestration-groups.md
-
 # Orchestration Groups: Coordinating Multiple Orchestrations
 
 An `AbTopicOrchestration` (built via `scriptBy:` / `runBy:`, see [Scripting API](scripting.md)) coordinates topics within a single agent workflow. An **Orchestration Group** (`AbOrchestrationGroup`) is one level up: it coordinates multiple whole orchestrations — running them in parallel or in sequence, and even nesting groups inside groups.
