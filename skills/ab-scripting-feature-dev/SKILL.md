@@ -21,7 +21,7 @@ Example:
 
 Consume tokens from the front one at a time, stopping at the first token that matches neither rule below — everything from that point on (including that token) is the feature description:
 
-- `<output-dir>` — a token that looks like a path (contains `.`, `/`, or `\`). If present, it overrides the default preview-file directory (`docs/scripting-features`, see step 4).
+- `<output-dir>` — a token that looks like a path (contains `.`, `/`, or `\`). If present, it overrides the default preview-file directory (`docs/scripting-features`, see step 4). Resolve `<output-dir>` (given or default) once to an absolute path against the user's current working directory (an absolute one is used as-is), and use that same absolute directory everywhere it appears (preview file, design document path, prompts).
 - `generate-only` — the literal keyword. If present, skip the run confirmation in step 5 entirely: generate the preview file and stop.
 
 Both are optional and order-independent (either can come first, or be omitted). If the feature description itself would legitimately start with a path-like token or the literal word "generate-only", ask the user to confirm rather than guessing which reading they meant.
@@ -99,9 +99,9 @@ A few things that make generated scripts actually work well as agent instruction
 
 - **Set `builder sharedDirectoryPath:` to the target repository whenever this is feature work on an existing codebase** (which is the common case for this skill). Use an absolute path. Before finalizing the script, double-check that the path actually points at the right repo — it exists, it's the repo the user meant (not a sibling/similarly-named directory), and it's the directory the feature's files actually live under. Getting this wrong means the agents either can't find the code or silently edit the wrong checkout. Only omit `sharedDirectoryPath:` (letting it fall back to an auto-created `<agenticBrowserRoot>` directory) when the feature is genuinely a from-scratch build with no existing repo to target — confirm that's really the case rather than assuming.
 - **What each phase's prompt must say.** Put each phase in its own `seq:` block (see the last bullet). A step's result is injected into the first topic of the next step under `=== Previous Topic Result ===` (also across separate `seq:` blocks), which is how design → implement and review → fix hand over their output. Every phase leaves its changes uncommitted (say so in the implement and fix prompts): the review phase reads the uncommitted diff, and committing is the user's call after the run.
-  - **design** (Middle only): decide the classes/methods/responsibilities and the test plan; write it down (e.g. as the topic result) without implementing. The implement phase receives it via `=== Previous Topic Result ===`.
-  - **implement (TDD)**: write a failing test first, then implement, then confirm green. This is the only phase that gets a `goal:` by default (see the `goal:` rule below).
-  - **review**: tell the agent to *use a code review skill to comprehensively review the changes* (the diff produced by the implement phase — e.g. `git diff`), and to report concrete findings without fixing them. Only reviewing, so the fix phase gets a clean list.
+  - **design** (Middle only): decide the classes/methods/responsibilities and the test plan, and write them to the design document `<output-dir>/feature-<slug>.design.md` (same `<slug>` as the preview file in step 4) without implementing — read-only inspection of the code and image (e.g. MCP lookups) is allowed; editing or importing code is not. If the repo already contains part of the feature, have the design start with a short gap analysis and cover only what is missing (if nothing functional is missing, say so and limit the work to missing tests), and note the existing code in the preview's `## Goal`. Give the path as an absolute path in the prompt, because agents run in `sharedDirectoryPath:`; it may lie outside that repo, so tell the agent to create the parent directory if needed. Have the agent end its result with that path. The design document stays after the run as a record of the design.
+  - **implement (TDD)**: read the design document first (Middle only; name its absolute path in the prompt as well, so the phase does not depend only on `=== Previous Topic Result ===`). Then write a failing test, implement, and confirm green. This is the only phase that gets a `goal:` by default (see the `goal:` rule below).
+  - **review**: tell the agent to *use a code review skill to comprehensively review the changes* (all uncommitted changes from the implement phase, including new untracked files: `git diff` alone omits new classes, so also tell it to list them with `git status --short` and read each untracked file), and to report concrete findings without fixing them. For a Middle shape, also name the design document's absolute path so deviations from the design are reported. Only reviewing, so the fix phase gets a clean list.
   - **fix**: address each finding from the review result (injected via `=== Previous Topic Result ===`); skip findings that are wrong, with a one-line reason; re-run the affected tests.
   - **lint & finish**: consult the `st-lint` skill (or the `smalltalk-validator` MCP tools) against the changed Tonel files and the `smalltalk-developer` skill's style guide section, fix what they find, then run the full related test suite (typically via the `st-test` skill / MCP tools) and report the results. This is the visible "tests were run and verified green" step — don't let "tests exist" substitute for it.
 - **Only add `goal:` to a topic that needs trial-and-error looping toward a completion condition — don't add it by default.** `goal:` is for long-running work where the agent must retry/iterate until some condition holds (e.g. "all tests pass"). Adding it mechanically to a simple, well-specified task backfires: even when the prompt already spells out exactly what to do, a terse summarizing `goal:` can override those details, and the agent ends up regressing to the goal instead of following the concrete steps.
@@ -113,7 +113,9 @@ A few things that make generated scripts actually work well as agent instruction
 
 ### 4. Write the preview file
 
-Save to `<output-dir>/feature-<slug>.scripting.md` (kebab-case slug derived from the feature name; create the directory if it doesn't exist yet).
+Save to `<output-dir>/feature-<slug>.scripting.md` (`<output-dir>` is the absolute path resolved in step 0, even when `sharedDirectoryPath:` points elsewhere; kebab-case slug derived from the feature name; create the directory if it doesn't exist yet).
+
+For a Middle shape, don't write `<output-dir>/feature-<slug>.design.md` yourself — the design phase creates it when the script runs (see step 3).
 
 #### Structure
 
@@ -131,6 +133,8 @@ Save to `<output-dir>/feature-<slug>.scripting.md` (kebab-case slug derived from
 ## Working Directory
 
 <the `sharedDirectoryPath:` value the script uses, or a note that it falls back to the default auto-created directory under `<agenticBrowserRoot>`>
+
+<Middle shape only: "Design document: " followed by its absolute path, noting if it lies outside the working directory>
 
 ## Script
 
