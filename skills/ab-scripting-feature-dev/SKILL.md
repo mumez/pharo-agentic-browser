@@ -2,22 +2,6 @@
 name: ab-scripting-feature-dev
 description: Generates an AgenticBrowser Scripting DSL orchestration that implements a feature end-to-end — clarify the spec with the user, size the work, then design (if needed), TDD implementation, code review, fix, and a lint & finish pass — previews it as docs/scripting-features/feature-<name>.scripting.md, and on user approval runs it via st-eval. Use this whenever the user wants to build or automate a feature "using the scripting DSL", asks to orchestrate coding agents (claude/codex/etc.) to implement something in an AgenticBrowser-based repo, or asks for a multi-agent orchestration script (`AgenticBrowser runBy:` / `scriptBy:` / `groupRunBy:`) for feature development. Trigger on phrases like “Implement it using the scripting DSL,” “Create an orchestration script,” “Create a feature-xxx.scripting.md file”, "scripting DSLで実装して", "オーケストレーションスクリプトを作って", "feature-xxx.scripting.mdを作って", even if the user doesn't say "skill" explicitly.
 ---
-# Scripting Feature Dev
-
-Turns a feature request into a runnable AgenticBrowser Scripting DSL orchestration, lets the user preview it before anything executes, and only runs agents against the codebase after explicit approval.
-
-## Reference material
-
-This skill depends on the AgenticBrowser Scripting DSL, documented in two files:
-
-1. **Bundled snapshot** (primary): `references/scripting-dsl.md` and `references/orchestration-groups.md` next to this SKILL.md
-2. **Canonical upstream** (if you have web access and want to double-check for changes): https://github.com/mumez/pharo-agentic-browser/blob/main/docs/scripting.md and https://github.com/mumez/pharo-agentic-browser/blob/main/docs/orchestration-groups.md
-
-Read the DSL reference (and the orchestration-groups reference, if the feature looks large enough to need it) before generating a script — the DSL surface changes over time and guessing at syntax produces scripts that fail at runtime instead of at review time.
-
-## Why the preview step matters
-
-The generated script spins up real coding agents that write and run code against the repository. Nothing should execute without the user seeing the exact Smalltalk first — that's why every run of this skill produces a markdown file before it produces a side effect.
 
 ## Workflow
 
@@ -68,7 +52,7 @@ Ask focused questions about whichever of these are missing (several per round is
 Only after the spec is clear (step 1), judge the size of the work honestly and pick the matching shape:
 
 - **Small** (one class/method area, no design decision left open; a new helper class that copies an existing in-repo pattern still counts) → 4 phases: **implement (TDD) → review → fix → lint & finish**. No design phase; fold the spec directly into the implement prompt.
-- **Middle** (touches multiple components, or needs a design decision before coding) → 5 phases: **design → implement (TDD) → review → fix → lint & finish**.
+- **Middle** (touches more than 3 packages, or needs a design decision before coding) → 5 phases: **design → implement (TDD) → review → fix → lint & finish**.
 - **Large / Very large** (would plausibly blow the ~900s per-step timeout, or is really several independent features) → don't force it into one `seq:`. Stop and ask the user (see below) whether to:
   - split into **multiple separate `.scripting.md` scripts**, one per sub-feature, run independently (possibly sequentially by hand, or chained via `AbOrchestrationGroup`'s `seq:`/`orchestrationLoadFrom:` per the orchestration-groups reference), or
   - use a single **orchestration group** (`AgenticBrowser groupRunBy:`) with `para:`/`seq:` nodes so independent sub-features run concurrently.
@@ -78,6 +62,17 @@ Only after the spec is clear (step 1), judge the size of the work honestly and p
   When split scripts share the same `sharedDirectoryPath:`, they must run one at a time: each review phase reads the uncommitted diff, so overlapping or back-to-back runs mix features. State the run order in each preview's `## Goal`, and tell the user to commit (or otherwise set aside) one feature's changes before starting the next.
 
 ### 3. Generate the DSL script
+
+#### Reference material
+
+This skill depends on the AgenticBrowser Scripting DSL, documented in two files:
+
+- `references/scripting-dsl.md`
+- `references/orchestration-groups.md` (For large feature)
+
+Read the DSL reference (and the orchestration-groups reference, if the feature looks large enough to need it) before generating a script — the DSL surface changes over time and guessing at syntax produces scripts that fail at runtime instead of at review time.
+
+#### Building the script
 
 Build the script using the exact builder API from the DSL reference — `t title:`/`t prompt:`/`t goal:`, `seq:agentBy:`/`para:agentBy:`, etc. — but assembled with `AgenticBrowser scriptBy:` + `forkRunThen:onTimeout:` + `register`, not a single `runBy:`:
 
@@ -118,7 +113,9 @@ A few things that make generated scripts actually work well as agent instruction
 
 ### 4. Write the preview file
 
-Save to `<output-dir>/feature-<slug>.scripting.md` (kebab-case slug derived from the feature name; create the directory if it doesn't exist yet). Structure:
+Save to `<output-dir>/feature-<slug>.scripting.md` (kebab-case slug derived from the feature name; create the directory if it doesn't exist yet).
+
+#### Structure
 
 ```markdown
 # Feature: <feature name>
