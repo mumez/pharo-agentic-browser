@@ -98,7 +98,7 @@ Metacello new
     load: 'Tests'.
 ```
 
-### Web UI (optional)
+### [Web UI](https://github.com/mumez/pharo-agentic-browser-web-ui) (optional)
 
 Load the server-side package:
 
