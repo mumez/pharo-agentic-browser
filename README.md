@@ -65,17 +65,18 @@ The core workflow:
 ## Requirements
 
 - [Pharo](https://pharo.org/) 12+
-- [pharo-acp](https://github.com/mumez/pharo-acp)
-- [SState](https://github.com/mumez/SState)
-- [PharoSmalltalkInteropServer](https://github.com/mumez/PharoSmalltalkInteropServer)
-- At least one ACP-compatible agent installed (e.g. `claude-agent-acp`, `agent acp`)
-  - Whether usage is billed to your subscription plan or as pay-as-you-go API key usage depends on each agent's own authentication and billing scheme
+- At least one [ACP-compatible agent](#supported-agents) installed
   - Claude Code and Codex do not support ACP out of the box. To use them, install the ACP adapters [claude-agent-acp](https://github.com/agentclientprotocol/claude-agent-acp) and [codex-acp](https://github.com/agentclientprotocol/codex-acp) separately (requires [Node.js](https://nodejs.org/), which provides `npm`):
 
     ```bash
     npm install -g @agentclientprotocol/claude-agent-acp
     npm install -g @agentclientprotocol/codex-acp
     ```
+  - Whether usage is billed to your subscription plan or as pay-as-you-go API key usage depends on each agent's own authentication and billing scheme
+- [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin)
+  - Includes related skills and MCP settings 
+- [uv](https://docs.astral.sh/uv/)
+  - Includes `uvx` command for running MCP servers  
 
 ## Installation
 
@@ -145,7 +146,7 @@ Metacello new
     load: 'all'] on: MCMergeOrLoadWarning do: [ :ex | ex load ] 
 ```
 
-### Coding agent side: smalltalk-dev-plugin (required)
+### Coding agent side: smalltalk-dev-plugin
 
 > **Important:** The steps above set up only the Pharo side. You **also need to install [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin) in your coding agent** (Claude Code, Codex, etc.), separately from Pharo.
 
