@@ -428,11 +428,11 @@ Per-topic settings are persisted with the topic via Fuel when `AbTopicManager sa
 - [skills/](skills/) — Agent skills for coding agents, for use by anyone with AgenticBrowser installed (e.g. `ab-scripting-feature-dev`, which generates and runs Scripting DSL orchestrations for feature development in your own project)
 
 ## Related Projects
-
-- [pharo-acp](https://github.com/mumez/pharo-acp) — ACP client library for Pharo
-- [SState](https://github.com/mumez/SState) — Simple state machine library for Pharo
-- [PharoSmalltalkInteropServer](https://github.com/mumez/PharoSmalltalkInteropServer) — HTTP API server for Pharo package import/export/test
 - [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin) — AI agents plugin providing Smalltalk-aware skills and slash commands
+- Library projects (all of these are used by pharo-agenting-browser)
+  - [pharo-acp](https://github.com/mumez/pharo-acp) — ACP client library for Pharo
+  - [SState](https://github.com/mumez/SState) — Simple state machine library for Pharo
+  - [PharoSmalltalkInteropServer](https://github.com/mumez/PharoSmalltalkInteropServer) — HTTP API server for Pharo package import/export/test
 
 ## License
 
