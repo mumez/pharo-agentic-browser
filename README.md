@@ -74,7 +74,7 @@ The core workflow:
     ```
   - Whether usage is billed to your subscription plan or as pay-as-you-go API key usage depends on each agent's own authentication and billing scheme
 - [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin)
-  - Includes related skills and MCP settings 
+  - Includes the related skills and MCP settings 
 - [uv](https://docs.astral.sh/uv/)
   - Includes `uvx` command for running MCP servers  
 
