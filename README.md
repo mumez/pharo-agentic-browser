@@ -423,9 +423,9 @@ The monitoring interval and the crit settings are global only; they are hidden i
 
 Per-topic settings are persisted with the topic via Fuel when `AbTopicManager save` is called.
 
-## Skills
+## Extra skills (not included in smalltalk-dev-plugin)
 
-- [skills/](skills/) — Agent skills for coding agents, for use by anyone with AgenticBrowser installed (e.g. `ab-scripting-feature-dev`, which generates and runs Scripting DSL orchestrations for feature development in your own project)
+- [skills/](skills/) — High-level extra agent skills for AgenticBrowser (e.g. `ab-scripting-feature-dev`, which generates and runs Scripting DSL orchestrations for feature development in your own project)
 
 ## Related Projects
 - [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin) — AI agents plugin providing Smalltalk-aware skills and slash commands
