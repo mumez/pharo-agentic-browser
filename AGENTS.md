@@ -24,12 +24,13 @@ before writing a single line.
 - When debugging Smalltalk code, consult the `smalltalk-debugger` skill.
   - In particular, focus on the troubleshooting and UI debugging sections.
 - Always write documentation in English.
+- When editing `docs/scripting.md` or `docs/orchestration-groups.md`, copy the same content to `skills/ab-scripting-feature-dev/references/scripting-dsl.md` / `orchestration-groups.md`. Skills are distributed standalone and cannot reach `docs/`.
 - Follow TDD.
 - Do not make grand, too-deep plans. Just proceed step by step with user feedback.
 
 ## Project Overview
 
-A Pharo-native UI for managing multiple AI coding agent sessions (Claude Code, Gemini CLI, OpenCode, etc.) in parallel. Each session is a **topic** with its own chat, working directory, and state machine.
+A Pharo-native UI for managing multiple AI coding agent sessions (Claude Code, Antigravity CLI, OpenCode, etc.) in parallel. Each session is a **topic** with its own chat, working directory, and state machine.
 
 ### Package Structure
 
@@ -121,6 +122,6 @@ Reference: https://github.com/mumez/PharoSmalltalkInteropServer
 ### Key gotchas
 
 - **No `addHumanMessage:`** — to add a human message manually use `AbMessage sender: #human text: '...'` and add it to `topic messages`. The real entry point for sending a prompt is `topic sendPrompt:` which also connects to an ACP agent.
-- **`agentArguments:` not `agentName:`** — `AbTopic` stores agent CLI args as an array (e.g. `#('gemini' '--acp')`), not a name string.
+- **`agentArguments:` not `agentName:`** — `AbTopic` stores agent CLI args as an array (e.g. `#('agy' 'acp')`), not a name string.
 - **GUI requires X11/display** — `AbBrowserPresenter open` needs a display server. In headless Cloud Agent VMs, test domain logic via `eval` instead.
 - **smalltalkCI is installed at `/opt/smalltalkCI`** — added to `PATH` via the update script; no need to reinstall.

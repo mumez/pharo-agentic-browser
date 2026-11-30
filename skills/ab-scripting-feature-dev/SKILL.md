@@ -1,23 +1,7 @@
 ---
 name: ab-scripting-feature-dev
-description: Generates an AgenticBrowser Scripting DSL orchestration that implements a feature end-to-end — plan (if needed), TDD implementation, tests, and a lint/style-guide review pass — previews it as docs/scripting-features/feature-<name>.scripting.md, and on user approval runs it via st-eval. Use this whenever the user wants to build or automate a feature "using the scripting DSL", asks to orchestrate coding agents (claude/codex/etc.) to implement something in an AgenticBrowser-based repo, or asks for a multi-agent orchestration script (`AgenticBrowser runBy:` / `scriptBy:` / `groupRunBy:`) for feature development. Trigger on phrases like “Implement it using the scripting DSL,” “Create an orchestration script,” “Create a feature-xxx.scripting.md file”, "scripting DSLで実装して", "オーケストレーションスクリプトを作って", "feature-xxx.scripting.mdを作って", even if the user doesn't say "skill" explicitly.
+description: Generates an AgenticBrowser Scripting DSL orchestration that implements a feature end-to-end — clarify the spec with the user, size the work, then design (if needed), TDD implementation, code review, fix, and a lint & finish pass — previews it as docs/scripting-features/feature-<name>.scripting.md, and on user approval runs it via st-eval. Use this whenever the user wants to build or automate a feature "using the scripting DSL", asks to orchestrate coding agents (claude/codex/etc.) to implement something in an AgenticBrowser-based repo, or asks for a multi-agent orchestration script (`AgenticBrowser runBy:` / `scriptBy:` / `groupRunBy:`) for feature development. Trigger on phrases like “Implement it using the scripting DSL,” “Create an orchestration script,” “Create a feature-xxx.scripting.md file”, "scripting DSLで実装して", "オーケストレーションスクリプトを作って", "feature-xxx.scripting.mdを作って", even if the user doesn't say "skill" explicitly.
 ---
-# Scripting Feature Dev
-
-Turns a feature request into a runnable AgenticBrowser Scripting DSL orchestration, lets the user preview it before anything executes, and only runs agents against the codebase after explicit approval.
-
-## Reference material
-
-This skill depends on the AgenticBrowser Scripting DSL, documented in two files. Use whichever source is freshest:
-
-1. **Bundled snapshot**: `references/scripting-dsl.md` and `references/orchestration-groups.md` next to this SKILL.md
-2. **Canonical upstream** (if you have web access and want to double-check for changes): https://github.com/mumez/pharo-agentic-browser/blob/main/docs/scripting.md and https://github.com/mumez/pharo-agentic-browser/blob/main/docs/orchestration-groups.md
-
-Read the DSL reference (and the orchestration-groups reference, if the feature looks large enough to need it) before generating a script — the DSL surface changes over time and guessing at syntax produces scripts that fail at runtime instead of at review time.
-
-## Why the preview step matters
-
-The generated script spins up real coding agents that write and run code against the repository. Nothing should execute without the user seeing the exact Smalltalk first — that's why every run of this skill produces a markdown file before it produces a side effect.
 
 ## Workflow
 
@@ -37,7 +21,7 @@ Example:
 
 Consume tokens from the front one at a time, stopping at the first token that matches neither rule below — everything from that point on (including that token) is the feature description:
 
-- `<output-dir>` — a token that looks like a path (contains `.`, `/`, or `\`). If present, it overrides the default preview-file directory (`docs/scripting-features`, see step 4).
+- `<output-dir>` — a token that looks like a path (contains `.`, `/`, or `\`). If present, it overrides the default preview-file directory (`docs/scripting-features`, see step 4). Resolve `<output-dir>` (given or default) once to an absolute path against the user's current working directory (an absolute one is used as-is), and use that same absolute directory everywhere it appears (preview file, design document path, prompts).
 - `generate-only` — the literal keyword. If present, skip the run confirmation in step 5 entirely: generate the preview file and stop.
 
 Both are optional and order-independent (either can come first, or be omitted). If the feature description itself would legitimately start with a path-like token or the literal word "generate-only", ask the user to confirm rather than guessing which reading they meant.
@@ -52,21 +36,43 @@ Ask for (skip whichever the user already gave you, including anything already re
 - **Agent/model override** — optional; default to `a claude` on every phase unless the user names an agent/model (see the DSL reference's agent table). Don't ask about this unless the feature seems to call for mixing agents (e.g. heavy parallel research vs. focused implementation) — otherwise just default and move on.
 - **Output directory** — optional; defaults to `docs/scripting-features` (see step 4). Only ask if not already given via step 0's `<output-dir>` argument and the user seems likely to want a non-default location (e.g. they mention keeping scripts elsewhere) — otherwise just use the default silently.
 
-If the feature description is too vague to turn into a concrete prompt (e.g. "make it better"), ask one clarifying question rather than guessing — a vague prompt produces a vague agent run. In non-interactive invocations (step 0) where no further input is possible, proceed with the best reasonable interpretation instead of blocking, and note the assumption in the preview file.
+**Keep asking until the spec is clear — before sizing or designing any phase.** A vague prompt produces a vague agent run, and once the script runs no one can answer the agents' questions. The spec is clear when you could write down, without guessing:
+
+- the concrete behavior to add or change (inputs, outputs, UI, edge cases that matter),
+- where it lives (classes/packages/files) or enough to locate it,
+- what is out of scope,
+- how "done" is verified (which tests, which observable result).
+
+Ask focused questions about whichever of these are missing (several per round is fine), and repeat until none are left. Then restate the agreed spec in a few lines and continue to step 2. Do not ask about things the code can answer — read the repo instead.
+
+`generate-only` does not make the run non-interactive — it only skips step 5's run confirmation; still ask these questions. Only when the runtime genuinely cannot take further input, proceed with the best reasonable interpretation instead of blocking, and note each assumption in the preview file's `## Goal` section.
 
 ### 2. Size the work and pick a shape
 
-Look at the feature honestly before templating anything:
+Only after the spec is clear (step 1), judge the size of the work honestly and pick the matching shape:
 
-- **Simple** (one class/method area, a single clear goal) → 3 phases: **implement (TDD) → test → lint & review**. Skip planning; fold the goal directly into the implement prompt.
-- **Complex** (touches multiple components, needs a design decision first) → 4 phases: **plan → implement (TDD) → test → lint & review**.
-- **Very large** (would plausibly blow the ~900s per-step timeout, or is really several independent features) → don't force it into one `seq:`. Stop and ask the user (see below) whether to:
+- **Small** (one class/method area, no design decision left open; a new helper class that copies an existing in-repo pattern still counts) → 4 phases: **implement (TDD) → review → fix → lint & finish**. No design phase; fold the spec directly into the implement prompt.
+- **Middle** (touches more than 3 packages, or needs a design decision before coding) → 5 phases: **design → implement (TDD) → review → fix → lint & finish**.
+- **Large / Very large** (would plausibly blow the ~900s per-step timeout, or is really several independent features) → don't force it into one `seq:`. Stop and ask the user (see below) whether to:
   - split into **multiple separate `.scripting.md` scripts**, one per sub-feature, run independently (possibly sequentially by hand, or chained via `AbOrchestrationGroup`'s `seq:`/`orchestrationLoadFrom:` per the orchestration-groups reference), or
   - use a single **orchestration group** (`AgenticBrowser groupRunBy:`) with `para:`/`seq:` nodes so independent sub-features run concurrently.
 
-  Don't silently pick one — the tradeoffs (isolation and resumability vs. one coordinated run) matter to the user and are cheap to ask about.
+  Don't silently pick one — the tradeoffs (isolation and resumability vs. one coordinated run) matter to the user and are cheap to ask about. You may recommend one with a reason. Once the user decides, size each sub-feature with the Small/Middle rules above and give it that phase shape.
+
+  When split scripts share the same `sharedDirectoryPath:`, they must run one at a time: each review phase reads the uncommitted diff, so overlapping or back-to-back runs mix features. State the run order in each preview's `## Goal`, and tell the user to commit (or otherwise set aside) one feature's changes before starting the next.
 
 ### 3. Generate the DSL script
+
+#### Reference material
+
+This skill depends on the AgenticBrowser Scripting DSL, documented in two files:
+
+- `references/scripting-dsl.md`
+- `references/orchestration-groups.md` (For large feature)
+
+Read the DSL reference (and the orchestration-groups reference, if the feature looks large enough to need it) before generating a script — the DSL surface changes over time and guessing at syntax produces scripts that fail at runtime instead of at review time.
+
+#### Building the script
 
 Build the script using the exact builder API from the DSL reference — `t title:`/`t prompt:`/`t goal:`, `seq:agentBy:`/`para:agentBy:`, etc. — but assembled with `AgenticBrowser scriptBy:` + `forkRunThen:onTimeout:` + `register`, not a single `runBy:`:
 
@@ -92,9 +98,12 @@ AbOrchestrationManager default orchestrationAt: <orchestration script id>
 A few things that make generated scripts actually work well as agent instructions, not just valid Smalltalk:
 
 - **Set `builder sharedDirectoryPath:` to the target repository whenever this is feature work on an existing codebase** (which is the common case for this skill). Use an absolute path. Before finalizing the script, double-check that the path actually points at the right repo — it exists, it's the repo the user meant (not a sibling/similarly-named directory), and it's the directory the feature's files actually live under. Getting this wrong means the agents either can't find the code or silently edit the wrong checkout. Only omit `sharedDirectoryPath:` (letting it fall back to an auto-created `<agenticBrowserRoot>` directory) when the feature is genuinely a from-scratch build with no existing repo to target — confirm that's really the case rather than assuming.
-- **Testing is its own visible step, not just a TDD side-effect of implementing.** Even when the implement phase is goal-driven ("all tests pass"), add a distinct topic (or make it explicit in the prompt) that runs the test suite and reports results — don't let "tests exist" substitute for "tests were run and verified green". This project's tests typically run via the `st-test` skill / MCP tools.
-- **The implement phase should follow TDD**: write a failing test first, then implement, then confirm green.
-- **Always add a lint & review phase after implementation.** Its prompt should explicitly tell the agent to consult the `st-lint` skill (or the `smalltalk-validator` MCP tools) against the changed Tonel files, and to consult the `smalltalk-developer` skill's style guide section, then fix whatever it finds.
+- **What each phase's prompt must say.** Put each phase in its own `seq:` block (see the last bullet). A step's result is injected into the first topic of the next step under `=== Previous Topic Result ===` (also across separate `seq:` blocks), which is how design → implement and review → fix hand over their output. Every phase leaves its changes uncommitted (say so in the implement and fix prompts): the review phase reads the uncommitted diff, and committing is the user's call after the run.
+  - **design** (Middle only): decide the classes/methods/responsibilities and the test plan, and write them to the design document `<output-dir>/feature-<slug>.design.md` (same `<slug>` as the preview file in step 4) without implementing — read-only inspection of the code and image (e.g. MCP lookups) is allowed; editing or importing code is not. If the repo already contains part of the feature, have the design start with a short gap analysis and cover only what is missing (if nothing functional is missing, say so and limit the work to missing tests), and note the existing code in the preview's `## Goal`. Give the path as an absolute path in the prompt, because agents run in `sharedDirectoryPath:`; it may lie outside that repo, so tell the agent to create the parent directory if needed. Have the agent end its result with that path. The design document stays after the run as a record of the design.
+  - **implement (TDD)**: read the design document first (Middle only; name its absolute path in the prompt as well, so the phase does not depend only on `=== Previous Topic Result ===`). Then write a failing test, implement, and confirm green. This is the only phase that gets a `goal:` by default (see the `goal:` rule below).
+  - **review**: tell the agent to *use a code review skill to comprehensively review the changes* (all uncommitted changes from the implement phase, including new untracked files: `git diff` alone omits new classes, so also tell it to list them with `git status --short` and read each untracked file), and to report concrete findings without fixing them. For a Middle shape, also name the design document's absolute path so deviations from the design are reported. Only reviewing, so the fix phase gets a clean list.
+  - **fix**: address each finding from the review result (injected via `=== Previous Topic Result ===`); skip findings that are wrong, with a one-line reason; re-run the affected tests.
+  - **lint & finish**: consult the `st-lint` skill (or the `smalltalk-validator` MCP tools) against the changed Tonel files and the `smalltalk-developer` skill's style guide section, fix what they find, then run the full related test suite (typically via the `st-test` skill / MCP tools) and report the results. This is the visible "tests were run and verified green" step — don't let "tests exist" substitute for it.
 - **Only add `goal:` to a topic that needs trial-and-error looping toward a completion condition — don't add it by default.** `goal:` is for long-running work where the agent must retry/iterate until some condition holds (e.g. "all tests pass"). Adding it mechanically to a simple, well-specified task backfires: even when the prompt already spells out exactly what to do, a terse summarizing `goal:` can override those details, and the agent ends up regressing to the goal instead of following the concrete steps.
   - Good: prompt is "Implement feature xxx with TDD: write a failing test, then implement, then verify it passes" with `goal: 'all unit tests added for feature xxx are passing'` — the goal is a clear, verifiable completion condition that matches an iterative task.
   - Bad: prompt is "Run tests A, B, and C and check for regressions" with `goal: 'confirm there are no regressions'` — here the goal is vague and tends to eclipse the specific tests (A, B, C) that must actually run; the agent may treat the goal as satisfied without running them.
@@ -104,7 +113,11 @@ A few things that make generated scripts actually work well as agent instruction
 
 ### 4. Write the preview file
 
-Save to `<output-dir>/feature-<slug>.scripting.md` (kebab-case slug derived from the feature name; create the directory if it doesn't exist yet). Structure:
+Save to `<output-dir>/feature-<slug>.scripting.md` (`<output-dir>` is the absolute path resolved in step 0, even when `sharedDirectoryPath:` points elsewhere; kebab-case slug derived from the feature name; create the directory if it doesn't exist yet).
+
+For a Middle shape, don't write `<output-dir>/feature-<slug>.design.md` yourself — the design phase creates it when the script runs (see step 3).
+
+#### Structure
 
 ```markdown
 # Feature: <feature name>
@@ -115,11 +128,13 @@ Save to `<output-dir>/feature-<slug>.scripting.md` (kebab-case slug derived from
 
 ## Orchestration Shape
 
-<one line: e.g. "sequential: implement (TDD) → test → lint & review, all via claude">
+<one line: e.g. "sequential: implement (TDD) → review → fix → lint & finish, all via claude">
 
 ## Working Directory
 
 <the `sharedDirectoryPath:` value the script uses, or a note that it falls back to the default auto-created directory under `<agenticBrowserRoot>`>
+
+<Middle shape only: "Design document: " followed by its absolute path, noting if it lies outside the working directory>
 
 ## Script
 
@@ -129,17 +144,19 @@ Save to `<output-dir>/feature-<slug>.scripting.md` (kebab-case slug derived from
 
 ## How to run
 
-Paste the script above into a Pharo Playground, or ask the assistant to run it via st-eval. `forkRunThen:onTimeout:` runs the orchestration in the background and returns immediately — watch for the completion block's own report (e.g. via Transcript), the `onTimeout:` block's report if a step stalls, or check progress with `AbOrchestrationManager default orchestrationAt: <orchestration script id>`.
+Paste the script above into a Pharo Playground, or ask the assistant to run it via st-eval. `forkRunThen:onTimeout:` runs the orchestration in the background and returns immediately — watch for the completion block's own report (e.g. via Transcript), the `onTimeout:` block's report if a step stalls, or check progress with `AbOrchestrationManager default orchestrationAt:` and the id returned by `register` (the value of the script's last expression: in a Playground, select the whole script and use "Print it" to see it; via st-eval it is the returned result).
 
 ```
 
-The script inside must be copy-paste runnable as-is in a Playground — no placeholders like `<...>` left in it.
+The script block must be copy-paste runnable as-is in a Playground — no placeholders like `<...>` anywhere in it, including inside prompt strings (use concrete example values instead). The rest of the file is prose and follows the template above as-is.
 
 ### 5. Show the user and ask to run
 
 **If `generate-only` was given (step 0):** just write the generated markdown content and stop — do not ask whether to run it, and do not evaluate anything against the image.
 
-Otherwise, present the generated markdown content (or at least the script block) in the conversation, then ask explicitly: run it now via st-eval, or stop here with just the file? Call out the working directory (`sharedDirectoryPath:`) explicitly as part of this ask — the user should confirm the agents are about to run against the right repo before anything executes.
+Otherwise, present the generated markdown content (or at least the script block) in the conversation, then ask explicitly: run it now via st-eval, or stop here with just the file? Call out the working directory (`sharedDirectoryPath:`) explicitly as part of this ask — the user should confirm the agents are about to run against the right repo before anything executes. Before asking, run `git status --short` in that directory; if it shows changes, list them in the ask and warn that they will be mixed into the review phase's diff, so the user can commit or stash them first.
+
+With multiple preview files from a Large split, ask once for the whole set: list the run order, confirm the working directory once, and on yes run only the first script — start the next one only after the previous one has finished and the user has committed its changes (see step 2).
 
 - **If the user says yes** — run the script by evaluating it through the `smalltalk-interop` MCP `eval` tool (or the `st-eval` skill), exactly as written in the preview file. Report the result back to the user mentioning `AbOrchestrationManager default orchestrationAt:`. Mention `script terminate` if the user wants to interrupt a running orchestration.
   - **If the MCP `eval` tool is unavailable or errors** — don't retry blindly. Fall back to the same option the preview file offers: tell the user the script is ready to paste into a Pharo Playground themselves, and point them at the `.scripting.md` file's script block.

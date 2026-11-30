@@ -1,5 +1,3 @@
-> Bundled snapshot for the `scripting-feature-dev` skill. If the current repository has its own `docs/scripting.md`, prefer that — it may be newer than this copy. Canonical source: https://github.com/mumez/pharo-agentic-browser/blob/main/docs/scripting.md
-
 # Scripting API
 
 The Scripting package adds a DSL for creating and coordinating multiple AI agent topics programmatically — no UI required.
@@ -97,12 +95,14 @@ Inside `agentBy:`, the block argument responds to:
 |---------|-------------|
 | `claude` | Claude Code (`claude-agent-acp`) |
 | `codex` | Codex (`codex-acp`) |
-| `gemini` | Gemini CLI |
+| `antigravity` | Antigravity CLI |
 | `opencode` | OpenCode |
 | `copilot` | GitHub Copilot CLI |
 | `cursorAgent` | Cursor CLI |
 | `kilo` | Kilo Code |
 | `kiro` | Kiro CLI |
+| `devin` | Devin CLI |
+| `grokBuild` | Grok Build |
 
 Additional configuration:
 
