@@ -163,7 +163,7 @@ claude plugin marketplace add mumez/smalltalk-dev-plugin
 claude plugin install smalltalk-dev
 ```
 
-For other agents, see the [smalltalk-dev-plugin installation guide](https://github.com/mumez/smalltalk-dev-plugin#installation).
+For other agents, see the [smalltalk-dev-plugin: Other AI Agents Setup Guide](https://github.com/mumez/smalltalk-dev-plugin/blob/main/doc/setup-other-agents.md).
 
 ## Usage
 
