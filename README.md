@@ -145,6 +145,25 @@ Metacello new
     load: 'all'] on: MCMergeOrLoadWarning do: [ :ex | ex load ] 
 ```
 
+### Coding agent side: smalltalk-dev-plugin (required)
+
+> **Important:** The steps above set up only the Pharo side. You **also need to install [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin) in your coding agent** (Claude Code, Codex, etc.), separately from Pharo.
+
+The plugin contains the skills and MCP servers that AgenticBrowser relies on. Without it, agents cannot work with your Pharo image. For example:
+
+- The first message of each topic starts with `/st-buddy` by default (see [Usage](#usage)), which is a skill from this plugin
+- The default topic template (`CLAUDE.md` / `AGENTS.md`) assumes the plugin's skills are available
+- The plugin's MCP servers let agents import, export, and test code in the running Pharo image
+
+For Claude Code:
+
+```bash
+claude plugin marketplace add mumez/smalltalk-dev-plugin
+claude plugin install smalltalk-dev
+```
+
+For other agents, see the [smalltalk-dev-plugin installation guide](https://github.com/mumez/smalltalk-dev-plugin#installation).
+
 ## Usage
 
 Open the browser window:
@@ -293,7 +312,7 @@ Any ACP compatible coding agent can be used. The following agents are available 
 | Devin CLI | [`devin acp`](https://devin.ai/cli) | ACP is built-in |
 | Grok Build | [`grok agent stdio`](https://docs.x.ai/build/overview) | ACP is built-in |
 
-> **Strongly Recommended:** Install the [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin) in your agent. It provides Smalltalk-aware skills and MCP servers that agents can use to work directly with Pharo inside the session.
+> **Required:** Install the [smalltalk-dev-plugin](https://github.com/mumez/smalltalk-dev-plugin) in your agent (see [Coding agent side: smalltalk-dev-plugin](#coding-agent-side-smalltalk-dev-plugin-required)). It provides Smalltalk-aware skills and MCP servers that agents can use to work directly with Pharo inside the session.
 
 ### Adding a Custom Agent
 
