@@ -1,6 +1,6 @@
-# Skills
+# Extra Skills
 
-Agent skills for use with coding agents (Claude Code, etc.) by anyone who has AgenticBrowser installed in their Pharo image, to help build features in their own project using AgenticBrowser's Scripting DSL.
+High-level agent skills for AgenticBrowser based agents orchestration, to help build features in their own project using the Scripting DSL.
 
 ## ab-scripting-feature-dev
 
