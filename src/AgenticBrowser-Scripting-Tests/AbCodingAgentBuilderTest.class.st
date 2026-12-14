@@ -75,6 +75,14 @@ AbCodingAgentBuilderTest >> testCodexSetsArguments [
 ]
 
 { #category : 'tests' }
+AbCodingAgentBuilderTest >> testCursorAgentIsAliasOfGrokBuild [
+
+	| builder |
+	builder := AbCodingAgentBuilder new cursorAgent.
+	self assert: builder agentArguments equals: #( 'grok' 'agent' 'stdio' )
+]
+
+{ #category : 'tests' }
 AbCodingAgentBuilderTest >> testGrokBuildSetsArguments [
 
 	| builder |

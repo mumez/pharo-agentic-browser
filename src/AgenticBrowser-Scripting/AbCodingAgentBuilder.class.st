@@ -17,7 +17,8 @@ Collaborators:
 - AbTopic: receives agent arguments, mode config, and model config
 
 Public API and Key Messages:
-- #claude / #codex / #antigravity / #opencode / #copilot / #cursorAgent / #kilo / #kiro / #devin / #grokBuild - select a preset agent
+- #claude / #codex / #antigravity / #opencode / #copilot / #kilo / #kiro / #devin / #grokBuild - select a preset agent
+- #cursorAgent - alias of #grokBuild (Cursor CLI was merged into Grok Build)
 - #planMode - start the agent in plan mode (where supported)
 - #model: aString - override the model name passed to the agent
 "
@@ -117,7 +118,9 @@ AbCodingAgentBuilder >> copyForRun [
 
 { #category : 'shortcuts' }
 AbCodingAgentBuilder >> cursorAgent [
-	self useAgentArgumentsAt: 'Cursor CLI'
+	"Alias of #grokBuild, kept for existing scripts (Cursor CLI was merged into Grok Build)"
+
+	self grokBuild
 ]
 
 { #category : 'callbacks' }
