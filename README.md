@@ -307,7 +307,6 @@ Any ACP compatible coding agent can be used. The following agents are available 
 | Antigravity CLI | [`agy acp`](https://antigravity.google/product/antigravity-cli/) | ACP is built-in |
 | OpenCode | [`opencode acp`](https://github.com/anomalyco/opencode) | ACP is built-in |
 | GitHub Copilot CLI | [`copilot --acp --stdio`](https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server) | ACP is built-in |
-| Cursor CLI | [`cursor-agent acp`](https://cursor.com/cli) | ACP is built-in |
 | Kilo Code | [`kilo acp`](https://kilo.ai/cli) | ACP is built-in |
 | Kiro CLI | [`kiro-cli acp`](https://kiro.dev/cli/) | ACP is built-in |
 | Devin CLI | [`devin acp`](https://devin.ai/cli) | ACP is built-in |

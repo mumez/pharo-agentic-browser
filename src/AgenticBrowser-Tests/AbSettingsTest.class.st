@@ -212,6 +212,14 @@ AbSettingsTest >> testDefaultAgentArgumentsPresetsContainsGrokBuild [
 ]
 
 { #category : 'tests' }
+AbSettingsTest >> testDefaultCodingAgentsDoesNotContainCursorCli [
+
+	| agents |
+	agents := AbSettings default defaultCodingAgents.
+	self deny: (agents anySatisfy: [ :each | (each at: 'name') = 'Cursor CLI' ])
+]
+
+{ #category : 'tests' }
 AbSettingsTest >> testDefaultCodingAgentsEachHasNameAndCommand [
 
 	AbSettings default codingAgents do: [ :each |

@@ -98,11 +98,11 @@ Inside `agentBy:`, the block argument responds to:
 | `antigravity` | Antigravity CLI |
 | `opencode` | OpenCode |
 | `copilot` | GitHub Copilot CLI |
-| `cursorAgent` | Cursor CLI |
 | `kilo` | Kilo Code |
 | `kiro` | Kiro CLI |
 | `devin` | Devin CLI |
 | `grokBuild` | Grok Build |
+| `cursorAgent` | Alias of `grokBuild` (Cursor CLI was merged into Grok Build) |
 
 Additional configuration:
 
