@@ -82,7 +82,8 @@ AbEnvironmentVariables >> pathOfCommand: aCommandName [
 	"Answer the absolute path `which` finds for aCommandName, or an empty string when it finds none."
 
 	OSSUnixSubprocess new
-		shellCommand: 'which ' , aCommandName;
+		command: 'which';
+		arguments: { aCommandName };
 		redirectStdout;
 		runAndWaitOnExitDo: [ :process :stdout :stderr |
 			^ (stdout ifNil: [ '' ]) trimBoth ]

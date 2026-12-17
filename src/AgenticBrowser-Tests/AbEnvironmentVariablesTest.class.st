@@ -13,11 +13,30 @@ AbEnvironmentVariablesTest >> tearDown [
 ]
 
 { #category : 'tests' }
-AbEnvironmentVariablesTest >> testResetDefaultDiscardsCachedValues [
+AbEnvironmentVariablesTest >> testResetDefaultDiscardsDefaultInstance [
 
-	AbEnvironmentVariables default uvxPath: '/explicit/uvx'.
+	| first |
+	first := AbEnvironmentVariables default.
 	AbEnvironmentVariables resetDefault.
-	self deny: AbEnvironmentVariables default uvxPath equals: '/explicit/uvx'
+	self deny: AbEnvironmentVariables default identicalTo: first
+]
+
+{ #category : 'tests' }
+AbEnvironmentVariablesTest >> testStartUpKeepsDefaultInstanceWhenNotResuming [
+
+	| first |
+	first := AbEnvironmentVariables default.
+	AbEnvironmentVariables startUp: false.
+	self assert: AbEnvironmentVariables default identicalTo: first
+]
+
+{ #category : 'tests' }
+AbEnvironmentVariablesTest >> testStartUpResumingDiscardsDefaultInstance [
+
+	| first |
+	first := AbEnvironmentVariables default.
+	AbEnvironmentVariables startUp: true.
+	self deny: AbEnvironmentVariables default identicalTo: first
 ]
 
 { #category : 'tests' }
