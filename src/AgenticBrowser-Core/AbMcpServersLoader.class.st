@@ -123,7 +123,7 @@ AbMcpServersLoader >> useDefaultMcpServers: aBoolean [
 
 { #category : 'private' }
 AbMcpServersLoader >> uvxCommand [
-	"ACP stdio transport expects an absolute command path; fall back to the bare name when uvx was not found."
+	"ACP stdio transport expects an absolute command path."
 
-	^ AbEnvironmentVariables default uvxPath ifEmpty: [ 'uvx' ]
+	^ AbEnvironmentVariables default uvxPath
 ]

@@ -2,7 +2,8 @@
 I resolve values AgenticBrowser takes from the OS environment and cache them for the running image.
 
 Responsibility:
-- I answer #uvxPath, the absolute path of the uvx command: an explicitly set value, else the AB_UVX_PATH environment variable, else the output of `which uvx`, else an empty string.
+- I answer #uvxPath, the absolute path of the uvx command: an explicitly set value, else the AB_UVX_PATH environment variable, else the output of `which uvx`, else the bare command name 'uvx'.
+- I resolve each value through #at:fallback: with its environment variable name and default.
 - I cache each resolved value, so the environment is read and `which` runs only once per default instance.
 - I discard my default instance on image startup (class>>startUp:), so values are resolved again after a restart.
 
@@ -60,6 +61,16 @@ AbEnvironmentVariables class >> startUp: resuming [
 ]
 
 { #category : 'accessing' }
+AbEnvironmentVariables >> at: aKey fallback: anArray [
+	"Answer the explicitly set value, or else the environment variable named by anArray first, or else the value of anArray last.
+	anArray last may be a block, so a costly default is evaluated only when needed.
+	The resolved value is cached, so the environment is read only once per instance."
+
+	^ self cachedValues at: aKey ifAbsentPut: [
+		  self environmentAt: anArray first ifAbsent: [ anArray last value ] ]
+]
+
+{ #category : 'accessing' }
 AbEnvironmentVariables >> cachedValues [
 
 	^ cachedValues ifNil: [ cachedValues := Dictionary new ]
@@ -92,8 +103,9 @@ AbEnvironmentVariables >> pathOfCommand: aCommandName [
 { #category : 'accessing' }
 AbEnvironmentVariables >> uvxPath [
 
-	^ self cachedValues at: #uvxPath ifAbsentPut: [
-		  self environmentAt: 'AB_UVX_PATH' ifAbsent: [ self pathOfCommand: 'uvx' ] ]
+	^ self at: #uvxPath fallback: {
+			  'AB_UVX_PATH'.
+			  [ (self pathOfCommand: 'uvx') ifEmpty: [ 'uvx' ] ] }
 ]
 
 { #category : 'accessing' }

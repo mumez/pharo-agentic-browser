@@ -34,18 +34,6 @@ AbMcpServersLoaderTest >> tearDown [
 ]
 
 { #category : 'tests' }
-AbMcpServersLoaderTest >> testDefaultServersUseUvxCommandNameWhenUvxPathIsEmpty [
-
-	| loader servers |
-	AbEnvironmentVariables default uvxPath: ''.
-	loader := AbMcpServersLoader new.
-	loader mcpJsonFile: (FileReference / 'nonexistent' / 'mcp.json').
-	loader useDefaultMcpServers: true.
-	servers := loader load.
-	self assert: (servers collect: [ :each | each command ] as: Set) equals: (Set with: 'uvx')
-]
-
-{ #category : 'tests' }
 AbMcpServersLoaderTest >> testLoadFromFileReturnsParsedConfigDict [
 
 	| loader jsonString tmpFile result |

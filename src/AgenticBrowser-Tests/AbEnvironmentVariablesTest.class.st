@@ -40,9 +40,9 @@ AbEnvironmentVariablesTest >> testStartUpResumingDiscardsDefaultInstance [
 ]
 
 { #category : 'tests' }
-AbEnvironmentVariablesTest >> testUvxPathAnswersEmptyStringWhenNeitherEnvironmentNorCommandLookupHasIt [
+AbEnvironmentVariablesTest >> testUvxPathAnswersCommandNameWhenNeitherEnvironmentNorCommandLookupHasIt [
 
-	self assert: AbEnvironmentVariablesStub new uvxPath equals: ''
+	self assert: AbEnvironmentVariablesStub new uvxPath equals: 'uvx'
 ]
 
 { #category : 'tests' }
