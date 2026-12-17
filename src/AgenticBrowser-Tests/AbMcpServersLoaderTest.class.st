@@ -19,6 +19,32 @@ AbMcpServersLoaderTest >> assertSisPort: aString in: anEnvCollection [
 		name = 'SIS_PORT' and: [ value = aString ] ])
 ]
 
+{ #category : 'running' }
+AbMcpServersLoaderTest >> setUp [
+
+	super setUp.
+	AbEnvironmentVariables default uvxPath: '/resolved/uvx'
+]
+
+{ #category : 'running' }
+AbMcpServersLoaderTest >> tearDown [
+
+	AbEnvironmentVariables resetDefault.
+	super tearDown
+]
+
+{ #category : 'tests' }
+AbMcpServersLoaderTest >> testDefaultServersUseUvxCommandNameWhenUvxPathIsEmpty [
+
+	| loader servers |
+	AbEnvironmentVariables default uvxPath: ''.
+	loader := AbMcpServersLoader new.
+	loader mcpJsonFile: (FileReference / 'nonexistent' / 'mcp.json').
+	loader useDefaultMcpServers: true.
+	servers := loader load.
+	self assert: (servers collect: [ :each | each command ] as: Set) equals: (Set with: 'uvx')
+]
+
 { #category : 'tests' }
 AbMcpServersLoaderTest >> testLoadFromFileReturnsParsedConfigDict [
 
@@ -57,11 +83,11 @@ AbMcpServersLoaderTest >> testLoadResultIsJsonEncodableViaSessionParams [
 	self shouldnt: [ json := STONJSON toString: params asDictionary ] raise: Error.
 	serverDicts := (STONJSON fromString: json) at: 'mcpServers'.
 	interop := serverDicts detect: [ :s | (s at: 'name') = 'smalltalk-interop' ].
-	self assert: (interop at: 'command') equals: 'uvx'.
+	self assert: (interop at: 'command') equals: '/resolved/uvx'.
 	self assert: (interop at: 'args') equals: #( '--from' 'git+https://github.com/mumez/smalltalk-interop-mcp-server.git' 'smalltalk-interop-mcp-server' ).
 	self assertSisPort: SisSettings default port asString in: (interop at: 'env').
 	validator := serverDicts detect: [ :s | (s at: 'name') = 'smalltalk-validator' ].
-	self assert: (validator at: 'command') equals: 'uvx'.
+	self assert: (validator at: 'command') equals: '/resolved/uvx'.
 	self assert: (validator at: 'args') equals: #( '--from' 'git+https://github.com/mumez/smalltalk-validator-mcp-server.git@main' 'smalltalk-validator-mcp-server' ).
 	self assert: (validator at: 'env') equals: #()
 ]

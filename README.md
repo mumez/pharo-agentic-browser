@@ -282,7 +282,7 @@ Place a `mcp.json` file in your AgenticBrowser root directory (default: `<imageD
 }
 ```
 
-When `AbSettings >> useDefaultMcpServers` is `true` (the default), the built-in `smalltalk-interop` and `smalltalk-validator` MCP servers are automatically merged with your `mcp.json` entries. User entries take precedence over the defaults. Set `useDefaultMcpServers` to `false` to use only your `mcp.json`.
+When `AbSettings >> useDefaultMcpServers` is `true` (the default), the built-in `smalltalk-interop` and `smalltalk-validator` MCP servers are automatically merged with your `mcp.json` entries. User entries take precedence over the defaults. Set `useDefaultMcpServers` to `false` to use only your `mcp.json`. The built-in servers are launched with the absolute path of `uvx`, which ACP's stdio transport expects: the `AB_UVX_PATH` environment variable if set, otherwise the result of `which uvx`, otherwise the bare `uvx` command name. The path is resolved once per image session.
 
 ### Image Change Watching
 
