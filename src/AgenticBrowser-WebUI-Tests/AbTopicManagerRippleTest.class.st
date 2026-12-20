@@ -449,6 +449,21 @@ AbTopicManagerRippleTest >> testCreateTopicSignalsErrorForEmptyWorkingDirectoryN
 ]
 
 { #category : 'tests' }
+AbTopicManagerRippleTest >> testIsInvalidWorkingDirectoryNameForInvalidNames [
+
+	{ ''. '  '. '.'. '..'. 'a/b'. 'a\b'. '/absolute'. '_hidden'.
+	AbTopicTemplateDirectory reservedFolderName. AbScreenshotAttachment reservedFolderName }
+		do: [ :each |
+			self assert: (ripple isInvalidWorkingDirectoryName: each) description: each printString ]
+]
+
+{ #category : 'tests' }
+AbTopicManagerRippleTest >> testIsInvalidWorkingDirectoryNameForValidName [
+
+	self deny: (ripple isInvalidWorkingDirectoryName: 'my-topic.v2')
+]
+
+{ #category : 'tests' }
 AbTopicManagerRippleTest >> testCreateTopicSignalsErrorForDotWorkingDirectoryName [
 
 	| msg |
