@@ -500,7 +500,7 @@ AbChatPresenter >> onFileAttachmentButtonClicked [
 { #category : 'event handling' }
 AbChatPresenter >> onSendButtonClicked [
 
-	| text initialPromptSkill promptText mentions resources screenshots fileAttachments |
+	| text initialPromptSkill promptText resources |
 	self currentTopic ifNil: [ ^ self ].
 	text := self normalInputPresenter inputText trimBoth.
 	text ifEmpty: [ ^ self ].
@@ -509,14 +509,19 @@ AbChatPresenter >> onSendButtonClicked [
 	promptText := (self isFirstMessageInTopic and: [ initialPromptSkill notEmpty ])
 		              ifTrue: [ '{1} {2}' format: { initialPromptSkill. text } ]
 		              ifFalse: [ text ].
-	mentions := AbCodeMentionParser parseFrom: text.
-	resources := AbCodeMentionEmbedder resourcesFor: mentions.
-	screenshots := AbScreenshotParser parseFrom: text.
-	screenshots do: [ :att | att fileReference exists ifTrue: [ resources add: att ] ].
-	fileAttachments := self fileAttachmentsIncludedInText: text.
-	fileAttachments do: [ :att | att fileReference exists ifTrue: [ resources add: att ] ].
+	resources := self collectResourcesForPrompt: text.
 	self pendingFileAttachments removeAll.
 	self currentTopic sendPrompt: promptText withResources: resources
+]
+
+{ #category : 'private' }
+AbChatPresenter >> collectResourcesForPrompt: aString [
+
+	| resources |
+	resources := AbCodeMentionEmbedder resourcesFor: (AbCodeMentionParser parseFrom: aString).
+	(AbScreenshotParser parseFrom: aString) , (self fileAttachmentsIncludedInText: aString) do: [ :att |
+		att fileReference exists ifTrue: [ resources add: att ] ].
+	^ resources
 ]
 
 { #category : 'private' }

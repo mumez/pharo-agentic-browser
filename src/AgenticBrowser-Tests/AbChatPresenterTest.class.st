@@ -934,6 +934,26 @@ AbChatPresenterTest >> testSendWithoutScreenshotMentionHasNoImageResource [
 ]
 
 { #category : 'tests' }
+AbChatPresenterTest >> testCollectResourcesForPromptIncludesExistingScreenshot [
+
+	| form attachment resources |
+	form := Form extent: 2 @ 2 depth: 32.
+	attachment := AbScreenshotAttachment saveForm: form forDate: (Date year: 2026 month: 5 day: 27).
+	[
+		resources := presenter collectResourcesForPrompt: 'check this ' , attachment mentionString.
+		self assert: (resources anySatisfy: [ :r | r isKindOf: AbScreenshotAttachment ]) ]
+		ensure: [ attachment fileReference delete ]
+]
+
+{ #category : 'tests' }
+AbChatPresenterTest >> testCollectResourcesForPromptExcludesMissingScreenshot [
+
+	| resources |
+	resources := presenter collectResourcesForPrompt: 'check this @sc-19000101-999.png'.
+	self deny: (resources anySatisfy: [ :r | r isKindOf: AbScreenshotAttachment ])
+]
+
+{ #category : 'tests' }
 AbChatPresenterTest >> testSendWithMissingFileScreenshotMentionHasNoImageResource [
 
 	| topic capturedResources fakeName |
