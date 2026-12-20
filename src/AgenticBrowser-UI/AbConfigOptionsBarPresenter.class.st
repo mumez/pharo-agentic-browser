@@ -6,6 +6,7 @@ Responsibility:
 - I keep the drop-lists' items in step with a topic's config options without reporting those programmatic changes as user selections.
 - I report user selections through callbacks: a command name, or a config id with the selected option's value.
 - My drop-lists start disabled; my owner enables them while the topic is idle.
+- I have no layout of my own (no #defaultLayout), so do not open me or ask me for #layout / #presenters; that raises ""You must define a layout"". Use me only through #addDropListsTo:, which puts my drop-lists in the owner's row (a nested box layout renders invisible in a height-constrained row on Pharo 14).
 
 Collaborators:
 - AbChatStatusBarPresenter: It places my drop-lists in the status bar row via #addDropListsTo:.
