@@ -416,11 +416,11 @@ AbTopicListPresenter >> sortedTopics: aCollection [
 		^ aCollection asSortedCollection: [ :a :b |
 			  self titleSorts: a before: b ] ].
 	^ aCollection asSortedCollection: [ :a :b |
-		  self lastUpdatedSorts: a before: b ]
+		  self compareByLastUpdated: a with: b ]
 ]
 
 { #category : 'private' }
-AbTopicListPresenter >> lastUpdatedSorts: aTopic before: anotherTopic [
+AbTopicListPresenter >> compareByLastUpdated: aTopic with: anotherTopic [
 
 	| time anotherTime |
 	time := aTopic lastUpdated.
