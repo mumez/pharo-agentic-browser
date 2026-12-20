@@ -14,7 +14,7 @@ Collaborators:
 Public API and Key Messages:
 - #configOptionsBar - The drop-list row.
 - #onScreenshotAction: / #onFileAttachmentAction: - Register button actions.
-- #startDotsAnimation / #stopDotsAnimation - Start or stop the animated status label; stopping clears it.
+- #startDotsAnimation / #stopDotsAnimation - Start or stop the animated status label; stopping clears it. #release also stops it.
 - #statusText: / #clearStatusText - Update the status label.
 
 Internal Representation:
@@ -114,6 +114,13 @@ AbChatStatusBarPresenter >> onFileAttachmentAction: aBlock [
 AbChatStatusBarPresenter >> onScreenshotAction: aBlock [
 
 	self screenshotButton action: aBlock
+]
+
+{ #category : 'initialization' }
+AbChatStatusBarPresenter >> release [
+
+	self stopDotsAnimation.
+	super release
 ]
 
 { #category : 'accessing' }

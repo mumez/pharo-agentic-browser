@@ -75,6 +75,14 @@ AbChatStatusBarPresenterTest >> testNextDotsTextCyclesTwoDots [
 ]
 
 { #category : 'tests' }
+AbChatStatusBarPresenterTest >> testReleaseStopsDotsAnimation [
+
+	statusBar startDotsAnimation.
+	statusBar release.
+	self assert: statusBar dotsAnimationProcess isNil
+]
+
+{ #category : 'tests' }
 AbChatStatusBarPresenterTest >> testScreenshotButtonRunsRegisteredAction [
 
 	| clicked |

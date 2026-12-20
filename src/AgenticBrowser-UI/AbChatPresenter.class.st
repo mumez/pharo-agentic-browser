@@ -126,7 +126,7 @@ AbChatPresenter >> defaultLayout [
 { #category : 'initialization' }
 AbChatPresenter >> release [
 
-	self statusBarPresenter stopDotsAnimation.
+	self statusBarPresenter release.
 	self unsubscribeFromTopic: self currentTopic.
 	currentTopic := nil
 ]
