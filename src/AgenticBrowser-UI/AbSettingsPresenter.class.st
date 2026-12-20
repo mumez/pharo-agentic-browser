@@ -295,7 +295,7 @@ AbSettingsPresenter >> initializePresenters [
 	monitoringIntervalField := self newTextInput.
 	monitoringIntervalField text: self settings monitoringIntervalSeconds printString.
 
-	self initializeButtons
+	self initializeActionButtonPresenters
 ]
 
 { #category : 'initialization' }
@@ -321,7 +321,7 @@ AbSettingsPresenter >> initializeGoalSetPresenters [
 ]
 
 { #category : 'initialization' }
-AbSettingsPresenter >> initializeButtons [
+AbSettingsPresenter >> initializeActionButtonPresenters [
 	saveButton := self newButton.
 	saveButton label: 'Save'.
 	saveButton action: [ self saveSettings ifTrue: [ self window close ] ].

@@ -431,7 +431,9 @@ AbTopicManagerRipple >> validateWorkingDirectoryName: aDirName [
 { #category : 'private' }
 AbTopicManagerRipple >> isInvalidWorkingDirectoryName: aDirName [
 
-	(aDirName trimBoth isEmpty or: [ aDirName trimBoth = '.' ]) ifTrue: [ ^ true ].
+	| trimmedName |
+	trimmedName := aDirName trimBoth.
+	(trimmedName isEmpty or: [ trimmedName = '.' ]) ifTrue: [ ^ true ].
 	(#( '..' '/' '\' ) anySatisfy: [ :each | aDirName includesSubstring: each ]) ifTrue: [ ^ true ].
 	aDirName asFileReference isAbsolute ifTrue: [ ^ true ].
 	^ self isReservedWorkingDirectoryName: aDirName

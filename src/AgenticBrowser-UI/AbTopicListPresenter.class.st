@@ -425,6 +425,7 @@ AbTopicListPresenter >> lastUpdatedSorts: aTopic before: anotherTopic [
 	| time anotherTime |
 	time := aTopic lastUpdated.
 	anotherTime := anotherTopic lastUpdated.
+	"Equality (not identity) also matches nil = nil, so topics never updated fall back to title order"
 	time = anotherTime ifTrue: [ ^ self titleSorts: aTopic before: anotherTopic ].
 	time ifNil: [ ^ false ].
 	anotherTime ifNil: [ ^ true ].
