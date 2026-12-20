@@ -416,16 +416,19 @@ AbTopicListPresenter >> sortedTopics: aCollection [
 		^ aCollection asSortedCollection: [ :a :b |
 			  self titleSorts: a before: b ] ].
 	^ aCollection asSortedCollection: [ :a :b |
-		  | aTime bTime |
-		  aTime := a lastUpdated.
-		  bTime := b lastUpdated.
-		  aTime ifNil: [
-			  bTime ifNil: [ self titleSorts: a before: b ] ifNotNil: [ false ] ]
-		  ifNotNil: [
-			  bTime ifNil: [ true ] ifNotNil: [
-				  aTime = bTime
-					  ifTrue: [ self titleSorts: a before: b ]
-					  ifFalse: [ aTime > bTime ] ] ] ]
+		  self lastUpdatedSorts: a before: b ]
+]
+
+{ #category : 'private' }
+AbTopicListPresenter >> lastUpdatedSorts: aTopic before: anotherTopic [
+
+	| time anotherTime |
+	time := aTopic lastUpdated.
+	anotherTime := anotherTopic lastUpdated.
+	time = anotherTime ifTrue: [ ^ self titleSorts: aTopic before: anotherTopic ].
+	time ifNil: [ ^ false ].
+	anotherTime ifNil: [ ^ true ].
+	^ time > anotherTime
 ]
 
 { #category : 'subscriptions' }

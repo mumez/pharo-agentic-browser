@@ -282,6 +282,24 @@ AbSettingsPresenter >> initializePresenters [
 	watcherThrottleField := self newTextInput.
 	watcherThrottleField text: self settings watcherMessageThrottleSeconds printString.
 
+	self initializeTimeoutPresenters.
+
+	useDefaultMcpServersCheckbox := self newCheckBox.
+	useDefaultMcpServersCheckbox label: 'Use default MCP servers'.
+	useDefaultMcpServersCheckbox state: self settings useDefaultMcpServers.
+
+	self initializeGoalSetPresenters.
+	self initializeInitialPromptSkillPresenters.
+	self initializeCritSettingsPresenters.
+
+	monitoringIntervalField := self newTextInput.
+	monitoringIntervalField text: self settings monitoringIntervalSeconds printString.
+
+	self initializeButtons
+]
+
+{ #category : 'initialization' }
+AbSettingsPresenter >> initializeTimeoutPresenters [
 	aiTimeoutField := self newTextInput.
 	aiTimeoutField text: self settings aiPermissionWaitTimeoutSeconds printString.
 
@@ -289,25 +307,21 @@ AbSettingsPresenter >> initializePresenters [
 	exportTimeoutField text: self settings exportApprovalWaitTimeoutSeconds printString.
 
 	aiTimeoutOptionDropList := self newApprovalOptionDropListFor: self settings aiPermissionTimeoutOption.
-	exportTimeoutOptionDropList := self newApprovalOptionDropListFor: self settings exportApprovalTimeoutOption.
+	exportTimeoutOptionDropList := self newApprovalOptionDropListFor: self settings exportApprovalTimeoutOption
+]
 
-	useDefaultMcpServersCheckbox := self newCheckBox.
-	useDefaultMcpServersCheckbox label: 'Use default MCP servers'.
-	useDefaultMcpServersCheckbox state: self settings useDefaultMcpServers.
-
+{ #category : 'initialization' }
+AbSettingsPresenter >> initializeGoalSetPresenters [
 	useCommandOnGoalSetCheckbox := self newCheckBox.
 	useCommandOnGoalSetCheckbox label: 'Use command on goal settings'.
 	useCommandOnGoalSetCheckbox state: self settings useCommandOnGoalSet.
 
 	goalSetCommandField := self newTextInput.
-	goalSetCommandField text: self settings goalSetCommand.
+	goalSetCommandField text: self settings goalSetCommand
+]
 
-	self initializeInitialPromptSkillPresenters.
-	self initializeCritSettingsPresenters.
-
-	monitoringIntervalField := self newTextInput.
-	monitoringIntervalField text: self settings monitoringIntervalSeconds printString.
-
+{ #category : 'initialization' }
+AbSettingsPresenter >> initializeButtons [
 	saveButton := self newButton.
 	saveButton label: 'Save'.
 	saveButton action: [ self saveSettings ifTrue: [ self window close ] ].

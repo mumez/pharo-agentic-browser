@@ -424,12 +424,17 @@ AbTopicManagerRipple >> resolveWorkingDirectoryPath: aDirName checkExistingDirec
 { #category : 'private' }
 AbTopicManagerRipple >> validateWorkingDirectoryName: aDirName [
 
-	(aDirName trimBoth isEmpty
-		or: [ aDirName trimBoth = '.'
-			or: [ (#( '..' '/' '\' ) anySatisfy: [ :each | aDirName includesSubstring: each ])
-				or: [ aDirName asFileReference isAbsolute
-					or: [ self isReservedWorkingDirectoryName: aDirName ] ] ] ])
+	(self isInvalidWorkingDirectoryName: aDirName)
 		ifTrue: [ self invalidWorkingDirectoryNameError: aDirName ]
+]
+
+{ #category : 'private' }
+AbTopicManagerRipple >> isInvalidWorkingDirectoryName: aDirName [
+
+	(aDirName trimBoth isEmpty or: [ aDirName trimBoth = '.' ]) ifTrue: [ ^ true ].
+	(#( '..' '/' '\' ) anySatisfy: [ :each | aDirName includesSubstring: each ]) ifTrue: [ ^ true ].
+	aDirName asFileReference isAbsolute ifTrue: [ ^ true ].
+	^ self isReservedWorkingDirectoryName: aDirName
 ]
 
 { #category : 'private' }
