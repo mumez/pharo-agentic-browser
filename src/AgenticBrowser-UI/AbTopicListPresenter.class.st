@@ -414,7 +414,7 @@ AbTopicListPresenter >> sortedTopics: aCollection [
 
 	self sortMode = #title ifTrue: [
 		^ aCollection asSortedCollection: [ :a :b |
-			  self titleSorts: a before: b ] ].
+			  self compareByTitle: a with: b ] ].
 	^ aCollection asSortedCollection: [ :a :b |
 		  self compareByLastUpdated: a with: b ]
 ]
@@ -426,7 +426,7 @@ AbTopicListPresenter >> compareByLastUpdated: aTopic with: anotherTopic [
 	time := aTopic lastUpdated.
 	anotherTime := anotherTopic lastUpdated.
 	"Equality (not identity) also matches nil = nil, so topics never updated fall back to title order"
-	time = anotherTime ifTrue: [ ^ self titleSorts: aTopic before: anotherTopic ].
+	time = anotherTime ifTrue: [ ^ self compareByTitle: aTopic with: anotherTopic ].
 	time ifNil: [ ^ false ].
 	anotherTime ifNil: [ ^ true ].
 	^ time > anotherTime
@@ -470,7 +470,7 @@ AbTopicListPresenter >> subscribeToTopicManagerEvents [
 ]
 
 { #category : 'private' }
-AbTopicListPresenter >> titleSorts: aTopic before: anotherTopic [
+AbTopicListPresenter >> compareByTitle: aTopic with: anotherTopic [
 
 	(aTopic title asLowercase = anotherTopic title asLowercase)
 		ifTrue: [ ^ aTopic topicId < anotherTopic topicId ].
