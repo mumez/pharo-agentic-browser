@@ -20,7 +20,7 @@ AbMcpServersLoader >> addSmalltalkInteropMcpTo: aDict [
 	| server |
 	server := ACPMcpServer new
 		name: 'smalltalk-interop';
-		command: 'uvx';
+		command: self uvxCommand;
 		args: #( '--from' 'git+https://github.com/mumez/smalltalk-interop-mcp-server.git'
 			'smalltalk-interop-mcp-server' );
 		yourself.
@@ -34,7 +34,7 @@ AbMcpServersLoader >> addSmalltalkValidatorMcpTo: aDict [
 	| server |
 	server := ACPMcpServer new
 		name: 'smalltalk-validator';
-		command: 'uvx';
+		command: self uvxCommand;
 		args: #( '--from' 'git+https://github.com/mumez/smalltalk-validator-mcp-server.git@main'
 			'smalltalk-validator-mcp-server' );
 		env: #();
@@ -119,4 +119,11 @@ AbMcpServersLoader >> useDefaultMcpServers [
 { #category : 'accessing' }
 AbMcpServersLoader >> useDefaultMcpServers: aBoolean [
 	self settings useDefaultMcpServers: aBoolean
+]
+
+{ #category : 'private' }
+AbMcpServersLoader >> uvxCommand [
+	"ACP stdio transport expects an absolute command path."
+
+	^ AbEnvironmentVariables default uvxPath
 ]

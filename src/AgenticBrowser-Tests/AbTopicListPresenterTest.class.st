@@ -168,6 +168,57 @@ AbTopicListPresenterTest >> testSortedTopicsByTitle [
 	self assert: sorted second equals: beta
 ]
 
+{ #category : 'private' }
+AbTopicListPresenterTest >> newTopic: aString lastUpdated: aDateAndTime [
+
+	| newTopic |
+	newTopic := self newTopic: aString.
+	newTopic addSystemMessage: 'message'.
+	newTopic messages first instVarNamed: 'lastUpdated' put: aDateAndTime.
+	^ newTopic
+]
+
+{ #category : 'tests' }
+AbTopicListPresenterTest >> testCompareByLastUpdatedNewerBeforeOlder [
+
+	| older newer |
+	older := self newTopic: 'Older' lastUpdated: (DateAndTime year: 2026 month: 1 day: 1).
+	newer := self newTopic: 'Newer' lastUpdated: (DateAndTime year: 2026 month: 1 day: 2).
+	self assert: (presenter compareByLastUpdated: newer with: older).
+	self deny: (presenter compareByLastUpdated: older with: newer)
+]
+
+{ #category : 'tests' }
+AbTopicListPresenterTest >> testCompareByLastUpdatedUpdatedBeforeNeverUpdated [
+
+	| updated neverUpdated |
+	updated := self newTopic: 'Updated' lastUpdated: (DateAndTime year: 2026 month: 1 day: 1).
+	neverUpdated := self newTopic: 'NeverUpdated'.
+	self assert: (presenter compareByLastUpdated: updated with: neverUpdated).
+	self deny: (presenter compareByLastUpdated: neverUpdated with: updated)
+]
+
+{ #category : 'tests' }
+AbTopicListPresenterTest >> testCompareByLastUpdatedByTitleWhenNeitherUpdated [
+
+	| alpha beta |
+	alpha := self newTopic: 'Alpha'.
+	beta := self newTopic: 'Beta'.
+	self assert: (presenter compareByLastUpdated: alpha with: beta).
+	self deny: (presenter compareByLastUpdated: beta with: alpha)
+]
+
+{ #category : 'tests' }
+AbTopicListPresenterTest >> testCompareByLastUpdatedByTitleWhenUpdatedAtSameTime [
+
+	| time alpha beta |
+	time := DateAndTime year: 2026 month: 1 day: 1.
+	alpha := self newTopic: 'Alpha' lastUpdated: time.
+	beta := self newTopic: 'Beta' lastUpdated: time.
+	self assert: (presenter compareByLastUpdated: alpha with: beta).
+	self deny: (presenter compareByLastUpdated: beta with: alpha)
+]
+
 { #category : 'tests' }
 AbTopicListPresenterTest >> testTopicListLabelForIncludesAgentName [
 

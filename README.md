@@ -282,7 +282,7 @@ Place a `mcp.json` file in your AgenticBrowser root directory (default: `<imageD
 }
 ```
 
-When `AbSettings >> useDefaultMcpServers` is `true` (the default), the built-in `smalltalk-interop` and `smalltalk-validator` MCP servers are automatically merged with your `mcp.json` entries. User entries take precedence over the defaults. Set `useDefaultMcpServers` to `false` to use only your `mcp.json`.
+When `AbSettings >> useDefaultMcpServers` is `true` (the default), the built-in `smalltalk-interop` and `smalltalk-validator` MCP servers are automatically merged with your `mcp.json` entries. User entries take precedence over the defaults. Set `useDefaultMcpServers` to `false` to use only your `mcp.json`. The built-in servers are launched with the absolute path of `uvx`, which ACP's stdio transport expects: the `AB_UVX_PATH` environment variable if set, otherwise the result of `which uvx`, otherwise the bare `uvx` command name. The path is resolved once per image session.
 
 ### Image Change Watching
 
@@ -307,7 +307,6 @@ Any ACP compatible coding agent can be used. The following agents are available 
 | Antigravity CLI | [`agy acp`](https://antigravity.google/product/antigravity-cli/) | ACP is built-in |
 | OpenCode | [`opencode acp`](https://github.com/anomalyco/opencode) | ACP is built-in |
 | GitHub Copilot CLI | [`copilot --acp --stdio`](https://docs.github.com/en/copilot/reference/copilot-cli-reference/acp-server) | ACP is built-in |
-| Cursor CLI | [`cursor-agent acp`](https://cursor.com/cli) | ACP is built-in |
 | Kilo Code | [`kilo acp`](https://kilo.ai/cli) | ACP is built-in |
 | Kiro CLI | [`kiro-cli acp`](https://kiro.dev/cli/) | ACP is built-in |
 | Devin CLI | [`devin acp`](https://devin.ai/cli) | ACP is built-in |

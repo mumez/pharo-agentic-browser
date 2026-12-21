@@ -10,7 +10,7 @@ The script demonstrates a realistic development workflow driven entirely by the 
 2. **Research** (parallel) — four Haiku agents simultaneously look up the Spec2 components needed (`SpListPresenter`, `SpCheckBoxPresenter`, `SpButtonPresenter`, `SpBoxLayout`). Running these concurrently cuts the research time to that of a single lookup.
 3. **Design** — Codex consolidates the research results into `research-Spec2.md`, then produces a TDD implementation plan (`implementation-plan.md`) covering requirements, class design, and planned test cases.
 4. **Implementation** — Codex follows the plan, writes skeleton code, imports it into the live Pharo image, runs the tests, and iterates until all tests are green. The `goal:` declaration keeps this topic running until that condition is met.
-5. **UI testing** — Cursor CLI opens the presenter window inside Pharo, drives it via MCP eval calls, reads the screen with `read_screen`, and reports pass/fail for each interaction step.
+5. **UI testing** — Grok Build opens the presenter window inside Pharo, drives it via MCP eval calls, reads the screen with `read_screen`, and reports pass/fail for each interaction step.
 6. **Review** — Claude (full model) checks for idiomatic Pharo/Spec2 style, edge cases, and simplicity, then re-imports and re-runs tests to confirm nothing regressed.
 7. **Documentation** — Claude Haiku (fast and cheap for prose) adds CRC-style class comments and writes a `README.md`.
 
@@ -22,7 +22,7 @@ The script demonstrates a realistic development workflow driven entirely by the 
 | 1 Research | API lookup × 4 (parallel) | Claude | Haiku (lightweight) |
 | 2 Design | Planning and writing docs | Codex | default |
 | 3 Implementation | Edit → import → test loop | Codex | default |
-| 4 UI testing | Interactive Pharo window test | Cursor CLI | default |
+| 4 UI testing | Interactive Pharo window test | Grok Build | default |
 | 5 Review | Code review and cleanup | Claude | default (full) |
 | 6 Documentation | Class comments and README | Claude | Haiku (lightweight) |
 
@@ -30,7 +30,7 @@ Using a lighter model for research, setup, and documentation keeps costs low wit
 
 ## Prerequisites
 
-- Claude Code, Codex, and Cursor CLI must be configured as agents in AgenticBrowser.
+- Claude Code, Codex, and Grok Build must be configured as agents in AgenticBrowser.
 - The AgenticBrowser Scripting package must be loaded (see [scripting.md](scripting.md#installation)).
 
 ## Script
@@ -130,7 +130,7 @@ Steps (use the Pharo eval tool for each):
 6. Close the window: `win window close`
 
 Report the pass/fail result of each step.' ]
-	} agentBy: [ :a | a cursorAgent ].
+	} agentBy: [ :a | a grokBuild ].
 
 	"Phase 5: Review — idiomatic style, edge cases, simplicity; re-run tests to confirm"
 	builder seq: {

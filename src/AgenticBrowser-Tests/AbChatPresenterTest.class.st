@@ -37,13 +37,6 @@ AbChatPresenterTest >> testCancelButtonClickEndsWorkingTurn [
 ]
 
 { #category : 'tests' }
-AbChatPresenterTest >> testStatusBarDropListsUseWidePopup [
-
-	{ presenter commandsDropList. presenter modelDropList. presenter modeDropList } do: [ :dropList |
-		self assert: dropList class equals: AbWidePopupDropListPresenter ]
-]
-
-{ #category : 'tests' }
 AbChatPresenterTest >> testCancelButtonDisabledInitially [
 
 	self deny: presenter normalInputPresenter isCancelEnabled
@@ -111,8 +104,8 @@ AbChatPresenterTest >> testStatusChangeToWorkingExitsAiPermissionApprovalMode [
 { #category : 'tests' }
 AbChatPresenterTest >> testCommandSelectionInitInsertsSlashCommand [
 
-	presenter commandNames: #( 'init' ).
-	presenter commandsDropList selectItem: 'init'.
+	presenter configOptionsBar commandNames: #( 'init' ).
+	presenter configOptionsBar commandsDropList selectItem: 'init'.
 	self assert: presenter normalInputPresenter inputText equals: '/init '
 ]
 
@@ -301,23 +294,15 @@ AbChatPresenterTest >> testInitialAnswerPresenterIsNormalInput [
 ]
 
 { #category : 'tests' }
-AbChatPresenterTest >> testDropListsDisabledInitially [
-
-	self deny: presenter commandsDropList isEnabled.
-	self deny: presenter modelDropList isEnabled.
-	self deny: presenter modeDropList isEnabled
-]
-
-{ #category : 'tests' }
 AbChatPresenterTest >> testDropListsDisabledWhenTopicWorking [
 
 	| topic |
 	topic := self newTopic.
 	presenter topic: topic.
 	presenter onTopicStatusChanged: topic status: #working.
-	self deny: presenter commandsDropList isEnabled.
-	self deny: presenter modelDropList isEnabled.
-	self deny: presenter modeDropList isEnabled
+	self deny: presenter configOptionsBar commandsDropList isEnabled.
+	self deny: presenter configOptionsBar modelDropList isEnabled.
+	self deny: presenter configOptionsBar modeDropList isEnabled
 ]
 
 { #category : 'tests' }
@@ -327,15 +312,9 @@ AbChatPresenterTest >> testDropListsEnabledWhenTopicEndTurn [
 	topic := self newTopic.
 	presenter topic: topic.
 	presenter onTopicStatusChanged: topic status: #endTurn.
-	self assert: presenter commandsDropList isEnabled.
-	self assert: presenter modelDropList isEnabled.
-	self assert: presenter modeDropList isEnabled
-]
-
-{ #category : 'tests' }
-AbChatPresenterTest >> testModelNamesInitiallyEmpty [
-
-	self assert: presenter modelNames isEmpty
+	self assert: presenter configOptionsBar commandsDropList isEnabled.
+	self assert: presenter configOptionsBar modelDropList isEnabled.
+	self assert: presenter configOptionsBar modeDropList isEnabled
 ]
 
 { #category : 'tests' }
@@ -348,8 +327,8 @@ AbChatPresenterTest >> testModelNamesShowCurrentModelWhenTopicSet [
 		           with: (self modeOptionWithCurrentValue: 'ask').
 	topic updateConfigOptions: options.
 	presenter topic: topic.
-	self assert: presenter modelNames asArray equals: #( 'claude-sonnet-4-6' 'claude-opus-4-7' ).
-	self assert: presenter selectedModelName equals: 'claude-sonnet-4-6'
+	self assert: presenter configOptionsBar modelNames asArray equals: #( 'claude-sonnet-4-6' 'claude-opus-4-7' ).
+	self assert: presenter configOptionsBar selectedModelName equals: 'claude-sonnet-4-6'
 ]
 
 { #category : 'tests' }
@@ -382,17 +361,11 @@ AbChatPresenterTest >> testSelectingModelCallsSetConfigOption [
 	session client: mockClient.
 	presenter topic: topic.
 
-	presenter modelDropList selectItem: 'claude-opus-4-7'.
+	presenter configOptionsBar modelDropList selectItem: 'claude-opus-4-7'.
 
 	self verify: result.
 	self verify: mockClient.
-	self assert: presenter selectedModelName equals: 'claude-opus-4-7'
-]
-
-{ #category : 'tests' }
-AbChatPresenterTest >> testModeNamesInitiallyEmpty [
-
-	self assert: presenter modeNames isEmpty
+	self assert: presenter configOptionsBar selectedModelName equals: 'claude-opus-4-7'
 ]
 
 { #category : 'tests' }
@@ -405,8 +378,8 @@ AbChatPresenterTest >> testModeNamesShowsCurrentModeWhenTopicSet [
 		           with: (self modeOptionWithCurrentValue: 'ask').
 	topic updateConfigOptions: options.
 	presenter topic: topic.
-	self assert: presenter modeNames asArray equals: #( 'Ask' 'Code' ).
-	self assert: presenter selectedModeName equals: 'Ask'
+	self assert: presenter configOptionsBar modeNames asArray equals: #( 'Ask' 'Code' ).
+	self assert: presenter configOptionsBar selectedModeName equals: 'Ask'
 ]
 
 { #category : 'tests' }
@@ -439,35 +412,11 @@ AbChatPresenterTest >> testSelectingModeCallsSetConfigOption [
 	session client: mockClient.
 	presenter topic: topic.
 
-	presenter modeDropList selectItem: 'Code'.
+	presenter configOptionsBar modeDropList selectItem: 'Code'.
 
 	self verify: result.
 	self verify: mockClient.
-	self assert: presenter selectedModeName equals: 'Code'
-]
-
-{ #category : 'tests' }
-AbChatPresenterTest >> testNextDotsTextCyclesFromEmpty [
-
-	self assert: (presenter nextDotsTextAfter: '') equals: '.'
-]
-
-{ #category : 'tests' }
-AbChatPresenterTest >> testNextDotsTextCyclesOneDot [
-
-	self assert: (presenter nextDotsTextAfter: '.') equals: '..'
-]
-
-{ #category : 'tests' }
-AbChatPresenterTest >> testNextDotsTextCyclesThreeDots [
-
-	self assert: (presenter nextDotsTextAfter: '...') equals: ''
-]
-
-{ #category : 'tests' }
-AbChatPresenterTest >> testNextDotsTextCyclesTwoDots [
-
-	self assert: (presenter nextDotsTextAfter: '..') equals: '...'
+	self assert: presenter configOptionsBar selectedModeName equals: 'Code'
 ]
 
 { #category : 'tests' }
@@ -499,7 +448,7 @@ AbChatPresenterTest >> testOnAvailableCommandsChangedUpdatesInput [
 		with: (ACPAvailableCommand new rawValues: (Dictionary new at: 'name' put: '/help'; at: 'description' put: 'Show help'; yourself))
 		with: (ACPAvailableCommand new rawValues: (Dictionary new at: 'name' put: '/status'; at: 'description' put: 'Show status'; yourself)).
 	presenter onAvailableCommandsChanged: topic commands: commands.
-	self assert: presenter commandNames size equals: 2
+	self assert: presenter configOptionsBar commandNames size equals: 2
 ]
 
 { #category : 'tests' }
@@ -509,7 +458,7 @@ AbChatPresenterTest >> testOnAvailableCommandsChangedWithEmptyListClearsCommands
 	topic := self newTopic.
 	presenter topic: topic.
 	presenter onAvailableCommandsChanged: topic commands: OrderedCollection new.
-	self assert: presenter commandNames isEmpty
+	self assert: presenter configOptionsBar commandNames isEmpty
 ]
 
 { #category : 'tests' }
@@ -595,7 +544,7 @@ AbChatPresenterTest >> testOnTopicCurrentModelChangedUpdatesModelDropList [
 	presenter topic: topic.
 	topic updateConfigOptions: (OrderedCollection with: (self modelOptionWithCurrentValue: 'claude-opus-4-7')).
 	presenter onTopicCurrentModelChanged: topic.
-	self assert: presenter selectedModelName equals: 'claude-opus-4-7'
+	self assert: presenter configOptionsBar selectedModelName equals: 'claude-opus-4-7'
 ]
 
 { #category : 'tests' }
@@ -666,7 +615,7 @@ AbChatPresenterTest >> testStatusTextClearedWhenTopicEndTurn [
 	presenter topic: topic.
 	presenter onTopicStatusChanged: topic status: #working.
 	presenter onTopicStatusChanged: topic status: #endTurn.
-	self assert: presenter statusText isEmpty
+	self assert: presenter statusBarPresenter statusText isEmpty
 ]
 
 { #category : 'tests' }
@@ -677,7 +626,7 @@ AbChatPresenterTest >> testStatusTextClearedWhenTopicWaitingForHuman [
 	presenter topic: topic.
 	presenter onTopicStatusChanged: topic status: #working.
 	presenter onTopicStatusChanged: topic status: #waitingForHuman.
-	self assert: presenter statusText isEmpty
+	self assert: presenter statusBarPresenter statusText isEmpty
 ]
 
 { #category : 'tests' }
@@ -711,7 +660,7 @@ AbChatPresenterTest >> testTopicWhenAlreadyWorkingStartsDotsAnimation [
 	topic := self newTopic.
 	topic stateMachine handleEvent: #promptSent.
 	presenter topic: topic.
-	self assert: presenter dotsAnimationProcess notNil
+	self assert: presenter statusBarPresenter dotsAnimationProcess notNil
 ]
 
 { #category : 'tests' }
@@ -722,66 +671,6 @@ AbChatPresenterTest >> testTopicWhenAlreadyWorkingSyncsCancelButton [
 	topic stateMachine handleEvent: #promptSent.
 	presenter topic: topic.
 	self assert: presenter normalInputPresenter isCancelEnabled
-]
-
-{ #category : 'tests' }
-AbChatPresenterTest >> testModelDropListShowsPlaceholderWhenTopicHasNoModelOption [
-
-	| topic |
-	topic := self newTopic.
-	presenter topic: topic.
-	self assert: presenter modelNames asArray equals: #( '- model -' ).
-	self assert: presenter selectedModelName equals: '- model -'
-]
-
-{ #category : 'tests' }
-AbChatPresenterTest >> testModeDropListShowsPlaceholderWhenTopicHasNoModeOption [
-
-	| topic |
-	topic := self newTopic.
-	presenter topic: topic.
-	self assert: presenter modeNames asArray equals: #( '- mode -' ).
-	self assert: presenter selectedModeName equals: '- mode -'
-]
-
-{ #category : 'tests' }
-AbChatPresenterTest >> testModelDropListRetainsSelectionWhenDisabled [
-
-	| topic options |
-	topic := self newTopic.
-	options := OrderedCollection
-		           with: (self modelOptionWithCurrentValue: 'claude-sonnet-4-6')
-		           with: (self modeOptionWithCurrentValue: 'ask').
-	topic updateConfigOptions: options.
-	presenter topic: topic.
-	presenter updateDropListsEnabled: false.
-	self assert: presenter selectedModelName equals: 'claude-sonnet-4-6'
-]
-
-{ #category : 'tests' }
-AbChatPresenterTest >> testModeDropListRetainsSelectionWhenDisabled [
-
-	| topic options |
-	topic := self newTopic.
-	options := OrderedCollection
-		           with: (self modelOptionWithCurrentValue: 'claude-sonnet-4-6')
-		           with: (self modeOptionWithCurrentValue: 'ask').
-	topic updateConfigOptions: options.
-	presenter topic: topic.
-	presenter updateDropListsEnabled: false.
-	self assert: presenter selectedModeName equals: 'Ask'
-]
-
-{ #category : 'tests' }
-AbChatPresenterTest >> testScreenshotButtonExistsInStatusBar [
-
-	self assert: presenter screenshotButton isNotNil
-]
-
-{ #category : 'tests' }
-AbChatPresenterTest >> testFileAttachmentButtonExistsInStatusBar [
-
-	self assert: presenter fileAttachmentButton isNotNil
 ]
 
 { #category : 'tests' }
@@ -803,6 +692,20 @@ AbChatPresenterTest >> testFileAttachmentButtonInsertsMentionAndUsesTopicWorking
 		self assert: receivedDirectory fullName equals: topic workingDirectory path fullName.
 		self assert: presenter normalInputPresenter inputText equals: '[spec.txt] ' ]
 		ensure: [ workDir exists ifTrue: [ workDir deleteAll ] ]
+]
+
+{ #category : 'tests' }
+AbChatPresenterTest >> testFileAttachmentButtonInStatusBarOpensFileChooser [
+
+	| topic chooserCalled |
+	topic := self newMockTopic.
+	presenter topic: topic.
+	chooserCalled := false.
+	presenter fileChooserBlock: [ :directory |
+		chooserCalled := true.
+		nil ].
+	presenter statusBarPresenter fileAttachmentButton click.
+	self assert: chooserCalled
 ]
 
 { #category : 'tests' }
@@ -931,6 +834,26 @@ AbChatPresenterTest >> testSendWithoutScreenshotMentionHasNoImageResource [
 	presenter onSendButtonClicked.
 	self assert: capturedResources notNil description: 'sendPrompt:withResources: was never called'.
 	self deny: (capturedResources anySatisfy: [ :r | r isKindOf: AbScreenshotAttachment ])
+]
+
+{ #category : 'tests' }
+AbChatPresenterTest >> testCollectResourcesForPromptIncludesExistingScreenshot [
+
+	| form attachment resources |
+	form := Form extent: 2 @ 2 depth: 32.
+	attachment := AbScreenshotAttachment saveForm: form forDate: (Date year: 2026 month: 5 day: 27).
+	[
+		resources := presenter collectResourcesForPrompt: 'check this ' , attachment mentionString.
+		self assert: (resources anySatisfy: [ :r | r isKindOf: AbScreenshotAttachment ]) ]
+		ensure: [ attachment fileReference delete ]
+]
+
+{ #category : 'tests' }
+AbChatPresenterTest >> testCollectResourcesForPromptExcludesMissingScreenshot [
+
+	| resources |
+	resources := presenter collectResourcesForPrompt: 'check this @sc-19000101-999.png'.
+	self deny: (resources anySatisfy: [ :r | r isKindOf: AbScreenshotAttachment ])
 ]
 
 { #category : 'tests' }
