@@ -201,6 +201,61 @@ AbTopicApprovalInteractorTest >> testRequestPackageExportTimesOutUsingExportAppr
 ]
 
 { #category : 'tests' }
+AbTopicApprovalInteractorTest >> testRequestPermissionAnsweredBeforeWaitingForHumanResumesWorking [
+	"The request is announced before the topic starts waiting for human, so an answer may come in between."
+
+	| topic option |
+	topic := AbTopic new.
+	topic stateMachine handleEvent: #promptSent.
+	topic announcer
+		when: AbMessageAdded
+		do: [ :ann | topic approvalInteractor resolveApproval: ann message withOptionId: AbConstants allowOnce ]
+		for: self.
+	[
+	option := topic approvalInteractor requestPermission: 'Read a?'.
+	self assert: option equals: AbConstants allowOnce.
+	self assert: topic status equals: #working ]
+		ensure: [ topic announcer unsubscribe: self ]
+]
+
+{ #category : 'tests' }
+AbTopicApprovalInteractorTest >> testRequestPermissionAnsweredBeforeWaitingForHumanKeepsWaitingForOthers [
+
+	| topic other |
+	topic := AbTopic new.
+	topic stateMachine handleEvent: #promptSent.
+	other := topic approvalInteractor addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions.
+	topic announcer
+		when: AbMessageAdded
+		do: [ :ann |
+			ann message == other ifFalse: [
+				topic approvalInteractor resolveApproval: ann message withOptionId: AbConstants allowOnce ] ]
+		for: self.
+	[
+	topic approvalInteractor requestPermission: 'Read b?'.
+	self assert: other approvalOption isNil.
+	self assert: topic status equals: #waitingForHuman ]
+		ensure: [ topic announcer unsubscribe: self ]
+]
+
+{ #category : 'tests' }
+AbTopicApprovalInteractorTest >> testRequestPermissionDisconnectedBeforeWaitingForHumanResumesWorking [
+
+	| topic option |
+	topic := AbTopic new.
+	topic stateMachine handleEvent: #promptSent.
+	topic announcer
+		when: AbMessageAdded
+		do: [ :ann | topic disconnect ]
+		for: self.
+	[
+	option := topic approvalInteractor requestPermission: 'Read a?'.
+	self assert: option equals: AbConstants disconnected.
+	self assert: topic status equals: #working ]
+		ensure: [ topic announcer unsubscribe: self ]
+]
+
+{ #category : 'tests' }
 AbTopicApprovalInteractorTest >> testRequestPermissionFromDoneTransitionsToWorking [
 
 	| topic option done |

@@ -57,9 +57,8 @@ AbTopicApprovalInteractor >> abortPendingApprovals [
 	abortedMessages := self pendingApprovalMessages.
 	abortedMessages do: [ :msg | msg approvalOption: AbConstants disconnected ].
 	abortedMessages do: [ :msg | self topic announceMessageAdded: msg ].
-	(self topic isWaitingForHuman and: [
-		 abortedMessages anySatisfy: [ :msg | msg blocksAgentProgress ] ])
-		ifTrue: [ self topic stateMachine handleEvent: #humanResponded ]
+	(abortedMessages anySatisfy: [ :msg | msg blocksAgentProgress ])
+		ifTrue: [ self resumeWorkingUnlessAiPermissionPending ]
 ]
 
 { #category : 'adding' }
@@ -84,10 +83,13 @@ AbTopicApprovalInteractor >> addAiPermissionRequest: aDescription options: appro
 
 { #category : 'private' }
 AbTopicApprovalInteractor >> addAiPermissionRequestAndWaitForHuman: aDescription options: approvalOptions [
+	"The request may be answered or aborted right after it is announced, before the topic starts
+	waiting for human; nobody would resume the topic then, so do it here."
 
 	| msg |
 	msg := self addAiPermissionRequest: aDescription options: approvalOptions.
 	self topic stateMachine handleEvent: #permissionRequested.
+	msg approvalOption ifNotNil: [ self resumeWorkingUnlessAiPermissionPending ].
 	self logger debug: 'addAiPermissionRequest: status(after permissionRequested)='
 		, self topic status printString.
 	^ msg
@@ -206,7 +208,7 @@ AbTopicApprovalInteractor >> resolveApproval: anApprovalMessage withOptionId: an
 	self pendingApprovalMessage ifNotNil: [ :next |
 		self topic announceMessageAdded: next.
 		next blocksAgentProgress ifTrue: [ ^ self ] ].
-	self topic isWaitingForHuman ifTrue: [ self topic stateMachine handleEvent: #humanResponded ].
+	self resumeWorkingUnlessAiPermissionPending.
 	self logger debug: 'resolveApproval: status(after humanResponded)=' , self topic status printString.
 	self logger debug: 'resolveApproval: done'
 ]
@@ -249,6 +251,13 @@ AbTopicApprovalInteractor >> respondOnTimeoutBy: aBlock doNothingIfAnswered: aMe
 
 	aMessage approvalOption ifNotNil: [ ^ self ].
 	aBlock value
+]
+
+{ #category : 'private' }
+AbTopicApprovalInteractor >> resumeWorkingUnlessAiPermissionPending [
+
+	self pendingAiPermissionMessage ifNotNil: [ ^ self ].
+	self topic isWaitingForHuman ifTrue: [ self topic stateMachine handleEvent: #humanResponded ]
 ]
 
 { #category : 'accessing' }
