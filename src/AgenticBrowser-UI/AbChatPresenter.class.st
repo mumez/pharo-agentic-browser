@@ -10,7 +10,8 @@ Responsibility:
 - I collect @mention resources (code and screenshots) and selected file attachments from the input text before sending a prompt.
 
 Collaborators:
-- AbTopic: I subscribe to its announcer and forward user actions (sendPrompt:withResources:, cancelPrompt, resolveApproval:withOptionId:, setConfigOptionId:value:).
+- AbTopic: I subscribe to its announcer and forward user actions (sendPrompt:withResources:, cancelPrompt, setConfigOptionId:value:).
+- AbTopicApprovalInteractor: I forward the user's approval answers (resolveApproval:withOptionId:) to the topic's interactor.
 - AbMessagesPresenter: I delegate message rendering to it.
 - AbNormalInputPresenter: My default input widget; I enable/disable Cancel based on topic status.
 - AbChatStatusBarPresenter: My status bar; I start/stop its dots animation from the topic status.
@@ -228,7 +229,7 @@ AbChatPresenter >> onCancelButtonClicked [
 AbChatPresenter >> onConfirmButtonClicked [
 
 	self currentTopic ifNil: [ ^ self ].
-	self currentTopic
+	self currentTopic approvalInteractor
 		resolveApproval: self pendingApprovalMessage
 		withOptionId: self confirmPresenter selectedOptionId.
 	self exitApprovalMode
@@ -238,7 +239,7 @@ AbChatPresenter >> onConfirmButtonClicked [
 AbChatPresenter >> onDenyButtonClicked [
 
 	self currentTopic ifNil: [ ^ self ].
-	self currentTopic
+	self currentTopic approvalInteractor
 		resolveApproval: self pendingApprovalMessage
 		withOptionId: self confirmPresenter selectedOptionIdForDenyAction.
 	self exitApprovalMode
