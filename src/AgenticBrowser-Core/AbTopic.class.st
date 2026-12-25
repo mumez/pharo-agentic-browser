@@ -151,7 +151,7 @@ AbTopic >> announcer [
 { #category : 'accessing' }
 AbTopic >> approvalInteractor [
 
-	^ approvalInteractor ifNil: [ approvalInteractor := AbTopicApprovalInteractor forTopic: self ]
+	^ approvalInteractor ifNil: [ approvalInteractor := AbTopicApprovalInteractor on: self ]
 ]
 
 { #category : 'accessing' }

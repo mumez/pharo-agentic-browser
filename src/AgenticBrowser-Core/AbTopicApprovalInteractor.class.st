@@ -40,7 +40,7 @@ Class {
 }
 
 { #category : 'instance creation' }
-AbTopicApprovalInteractor class >> forTopic: anAbTopic [
+AbTopicApprovalInteractor class >> on: anAbTopic [
 
 	^ self new
 		  topic: anAbTopic;
@@ -57,7 +57,7 @@ AbTopicApprovalInteractor >> abortPendingApprovals [
 		msg approvalOption: AbConstants disconnected ]
 ]
 
-{ #category : 'operations' }
+{ #category : 'adding' }
 AbTopicApprovalInteractor >> addAiPermissionRequest: aDescription [
 
 	^ self
@@ -65,7 +65,7 @@ AbTopicApprovalInteractor >> addAiPermissionRequest: aDescription [
 		options: AbConstants defaultApprovalOptions
 ]
 
-{ #category : 'operations' }
+{ #category : 'adding' }
 AbTopicApprovalInteractor >> addAiPermissionRequest: aDescription options: approvalOptions [
 
 	| msg |
@@ -88,7 +88,7 @@ AbTopicApprovalInteractor >> addAiPermissionRequestAndWaitForHuman: aDescription
 	^ msg
 ]
 
-{ #category : 'operations' }
+{ #category : 'adding' }
 AbTopicApprovalInteractor >> addExportApprovalRequest: aDescription [
 
 	^ self
@@ -96,7 +96,7 @@ AbTopicApprovalInteractor >> addExportApprovalRequest: aDescription [
 		options: AbConstants defaultApprovalOptions
 ]
 
-{ #category : 'operations' }
+{ #category : 'adding' }
 AbTopicApprovalInteractor >> addExportApprovalRequest: aDescription options: approvalOptions [
 
 	| msg |
@@ -108,7 +108,7 @@ AbTopicApprovalInteractor >> addExportApprovalRequest: aDescription options: app
 	^ msg
 ]
 
-{ #category : 'accessing' }
+{ #category : 'testing' }
 AbTopicApprovalInteractor >> hasPendingApprovalRequest [
 
 	^ self topic messages anySatisfy: [ :m |
