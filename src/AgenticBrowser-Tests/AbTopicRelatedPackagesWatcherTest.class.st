@@ -55,7 +55,7 @@ AbTopicRelatedPackagesWatcherTest >> testHandleMethodChangeSuppressedDuringSourc
 			do: [ :e | errorRaised := true ] ]
 		ensure: [ topic workingDirectory endImportFromSource ].
 	self deny: errorRaised.
-	self deny: topic hasPendingApprovalRequest
+	self deny: topic approvalInteractor hasPendingApprovalRequest
 ]
 
 { #category : 'tests' }

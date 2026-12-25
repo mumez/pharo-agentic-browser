@@ -14,17 +14,6 @@ AbTopicTest >> setUp [
 ]
 
 { #category : 'tests' }
-AbTopicTest >> testAddAiPermissionRequestAddsMessage [
-
-	| topic msg |
-	topic := AbTopic new.
-	msg := topic addAiPermissionRequest: 'May I delete files?'.
-	self assert: topic messages size equals: 1.
-	self assert: msg isAiPermission.
-	self assert: msg isApprovalRequest
-]
-
-{ #category : 'tests' }
 AbTopicTest >> testAddAiTextChunkAppendsToExistingAiMessage [
 
 	| topic |
@@ -70,17 +59,6 @@ AbTopicTest >> testAddAiThoughtChunkCreatesThinkMessage [
 	self assert: topic messages last sender equals: #ai.
 	self assert: topic messages last text equals: 'Let me think...'.
 	self assert: topic messages last isThink
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testAddExportApprovalRequestAddsMessage [
-
-	| topic msg |
-	topic := AbTopic new.
-	msg := topic addExportApprovalRequest: 'Export package Foo?'.
-	self assert: topic messages size equals: 1.
-	self assert: msg isExportApproval.
-	self assert: msg isApprovalRequest
 ]
 
 { #category : 'tests' }
@@ -145,9 +123,9 @@ AbTopicTest >> testDisconnectAbortsPendingAiPermission [
 	topic := AbTopic new.
 	done := Semaphore new.
 	[
-	option := topic requestPermission: 'Approve this action?'.
+	option := topic approvalInteractor requestPermission: 'Approve this action?'.
 	done signal ] fork.
-	[ topic hasPendingApprovalRequest ] whileFalse: [
+	[ topic approvalInteractor hasPendingApprovalRequest ] whileFalse: [
 		(Delay forMilliseconds: 1) wait ].
 	topic disconnect.
 	done waitTimeoutMilliseconds: 1000.
@@ -161,9 +139,9 @@ AbTopicTest >> testDisconnectAbortsPendingExportApproval [
 	topic := AbTopic new.
 	done := Semaphore new.
 	[
-	option := topic requestPackageExport: 'Export package Foo?'.
+	option := topic approvalInteractor requestPackageExport: 'Export package Foo?'.
 	done signal ] fork.
-	[ topic hasPendingApprovalRequest ] whileFalse: [
+	[ topic approvalInteractor hasPendingApprovalRequest ] whileFalse: [
 		(Delay forMilliseconds: 1) wait ].
 	topic disconnect.
 	done waitTimeoutMilliseconds: 1000.
@@ -200,6 +178,20 @@ AbTopicTest >> testDisconnectKeepsSessionIdAndAvailableCommandsAndClearsTransien
 ]
 
 { #category : 'tests' }
+AbTopicTest >> testDisconnectWhileWaitingForHumanResumesWorking [
+
+	| topic pending |
+	topic := AbTopic new.
+	topic stateMachine handleEvent: #promptSent.
+	pending := topic approvalInteractor addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions.
+	self assert: topic status equals: #waitingForHuman.
+
+	topic disconnect.
+	self assert: pending approvalOption equals: AbConstants disconnected.
+	self assert: topic status equals: #working
+]
+
+{ #category : 'tests' }
 AbTopicTest >> testDoneToWorkingOnNewPrompt [
 
 	| topic |
@@ -218,25 +210,6 @@ AbTopicTest >> testEndedTransition [
 	topic stateMachine handleEvent: #promptSent.
 	topic stateMachine handleEvent: #turnEnded.
 	self assert: topic status equals: #endTurn
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testHasPendingApprovalRequest [
-
-	| topic |
-	topic := AbTopic new.
-	self deny: topic hasPendingApprovalRequest.
-	topic addAiPermissionRequest: 'Approve?'.
-	self assert: topic hasPendingApprovalRequest
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testHasPendingApprovalRequestWithExportApproval [
-	| topic |
-	topic := AbTopic new.
-	self deny: topic hasPendingApprovalRequest.
-	topic addExportApprovalRequest: 'Export Foo?'.
-	self assert: topic hasPendingApprovalRequest
 ]
 
 { #category : 'tests' }
@@ -304,34 +277,6 @@ AbTopicTest >> testLastUpdatedUsesNewestMessageUpdateTime [
 ]
 
 { #category : 'tests' }
-AbTopicTest >> testPendingAiPermissionMessage [
-
-	| topic msg |
-	topic := AbTopic new.
-	msg := topic addAiPermissionRequest: 'Approve AI action?'.
-	self assert: topic pendingAiPermissionMessage equals: msg
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testPendingApprovalMessagePrefersAiPermission [
-
-	| topic exportMsg permMsg |
-	topic := AbTopic new.
-	exportMsg := topic addExportApprovalRequest: 'Export Foo?'.
-	permMsg := topic addAiPermissionRequest: 'Allow AI action?'.
-	self assert: topic pendingApprovalMessage equals: permMsg
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testPendingExportApprovalMessage [
-
-	| topic msg |
-	topic := AbTopic new.
-	msg := topic addExportApprovalRequest: 'Export package Foo?'.
-	self assert: topic pendingExportApprovalMessage equals: msg
-]
-
-{ #category : 'tests' }
 AbTopicTest >> testPermissionRequestedTransition [
 
 	| topic |
@@ -367,457 +312,6 @@ AbTopicTest >> testPromptSentTransition [
 	| topic |
 	topic := AbTopic new.
 	topic stateMachine handleEvent: #promptSent.
-	self assert: topic status equals: #working
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testRequestPackageExportFromIdleReturnsResponse [
-
-	| topic option done |
-	topic := AbTopic new.
-	done := Semaphore new.
-	[
-	option := topic requestPackageExport: 'Package ''Foo'' was modified. Export now?'.
-	done signal ] fork.
-	[ topic hasPendingApprovalRequest ] whileFalse: [
-		(Delay forMilliseconds: 1) wait ].
-	topic resolveCurrentPendingApprovalWithOptionId: AbConstants allowOnce.
-	done waitTimeoutMilliseconds: 1000.
-	self assert: option equals: AbConstants allowOnce.
-	self assert: topic status equals: #initial
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testRequestPackageExportTimesOutAndRejects [
-
-	| topic option done timedOut |
-	topic := AbTopic new.
-	AbSettings default exportApprovalWaitTimeoutSeconds: 0.
-	done := Semaphore new.
-	[
-	option := topic requestPackageExport: 'Package ''Foo'' was modified. Export now?'.
-	done signal ] fork.
-	timedOut := done waitTimeoutMilliseconds: 200.
-	self deny: timedOut.
-	self assert: option equals: AbConstants rejectOnce.
-	self assert: topic status equals: #initial
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testRequestPackageExportTimeoutAnnouncesMessageUpdate [
-	"AbChatPresenter relies on AbMessageAdded to know an approval was resolved and close its
-	confirm dialog; export-approval timeouts don't drive the state machine (unlike AI-permission
-	timeouts), so they must announce explicitly or the UI is left showing a stale prompt."
-
-	| topic option done timedOut announcedApprovalOptions |
-	topic := AbTopic new.
-	topic settings exportApprovalWaitTimeoutSeconds: 0.
-	announcedApprovalOptions := OrderedCollection new.
-	topic announcer
-		when: AbMessageAdded
-		do: [ :ann | announcedApprovalOptions add: ann message approvalOption ]
-		for: self.
-	done := Semaphore new.
-	[
-	option := topic requestPackageExport: 'Package ''Foo'' was modified. Export now?'.
-	done signal ] fork.
-	[ timedOut := done waitTimeoutMilliseconds: 200.
-	self deny: timedOut.
-	self assert: (announcedApprovalOptions includes: option) ]
-		ensure: [ topic announcer unsubscribe: self ]
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testRequestPackageExportTimesOutUsingExportApprovalTimeoutOption [
-
-	| topic option done timedOut |
-	topic := AbTopic new.
-	topic settings exportApprovalWaitTimeoutSeconds: 0.
-	topic settings exportApprovalTimeoutOption: AbConstants allowAlways.
-	done := Semaphore new.
-	[
-	option := topic requestPackageExport: 'Package ''Foo'' was modified. Export now?'.
-	done signal ] fork.
-	timedOut := done waitTimeoutMilliseconds: 200.
-	self deny: timedOut.
-	self assert: option equals: AbConstants allowAlways.
-	self assert: topic status equals: #initial
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testRequestPermissionFromDoneTransitionsToWorking [
-
-	| topic option done |
-	topic := AbTopic new.
-	topic stateMachine handleEvent: #promptSent.
-	topic stateMachine handleEvent: #turnEnded.
-	done := Semaphore new.
-	[
-	option := topic requestPermission: 'Approve this action?'.
-	done signal ] fork.
-	[ topic hasPendingApprovalRequest ] whileFalse: [
-		(Delay forMilliseconds: 1) wait ].
-	topic resolveCurrentPendingApprovalWithOptionId: AbConstants allowOnce.
-	done waitTimeoutMilliseconds: 1000.
-	self assert: option equals: AbConstants allowOnce.
-	self assert: topic status equals: #working
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testRequestPermissionReturnsResolvedResponse [
-
-	| topic option done |
-	topic := AbTopic new.
-	done := Semaphore new.
-	[
-	option := topic requestPermission: 'Approve this action?'.
-	done signal ] fork.
-	[ topic hasPendingApprovalRequest ] whileFalse: [
-		(Delay forMilliseconds: 1) wait ].
-	topic resolveCurrentPendingApprovalWithOptionId: AbConstants allowOnce.
-	done waitTimeoutMilliseconds: 1000.
-	self assert: option equals: AbConstants allowOnce
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testRequestPermissionTimesOutUsingTopicSettings [
-
-	| topic option done timedOut |
-	topic := AbTopic new.
-	topic settings aiPermissionWaitTimeoutSeconds: 0.
-	done := Semaphore new.
-	[
-	option := topic requestPermission: 'Approve this action?'.
-	done signal ] fork.
-	timedOut := done waitTimeoutMilliseconds: 200.
-	self deny: timedOut.
-	self assert: option equals: AbConstants rejectOnce.
-	self assert: topic status equals: #working
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testRequestPermissionTimesOutUsingAiPermissionTimeoutOption [
-
-	| topic option done timedOut |
-	topic := AbTopic new.
-	topic settings aiPermissionWaitTimeoutSeconds: 0.
-	topic settings aiPermissionTimeoutOption: AbConstants allowAlways.
-	done := Semaphore new.
-	[
-	option := topic requestPermission: 'Approve this action?'.
-	done signal ] fork.
-	timedOut := done waitTimeoutMilliseconds: 200.
-	self deny: timedOut.
-	self assert: option equals: AbConstants allowAlways.
-	self assert: topic status equals: #working
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testAiPermissionTimeoutWithSeveralPendingKeepsWaitingForHuman [
-
-	| topic timedOut pending |
-	topic := AbTopic new.
-	topic settings aiPermissionTimeoutOption: AbConstants allowAlways.
-	topic stateMachine handleEvent: #promptSent.
-	timedOut := topic addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions.
-	pending := topic addAiPermissionRequestAndWaitForHuman: 'Read b?' options: AbConstants defaultApprovalOptions.
-
-	topic respondAiPermissionOnTimeout: timedOut.
-	self assert: timedOut approvalOption equals: AbConstants allowAlways.
-	self assert: topic status equals: #waitingForHuman.
-	self assert: topic pendingApprovalMessage equals: pending
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testAiPermissionTimeoutWithSeveralPendingAnnouncesTheNextPending [
-
-	| topic timedOut pending announced |
-	topic := AbTopic new.
-	topic stateMachine handleEvent: #promptSent.
-	timedOut := topic addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions.
-	pending := topic addAiPermissionRequestAndWaitForHuman: 'Read b?' options: AbConstants defaultApprovalOptions.
-	announced := OrderedCollection new.
-	topic announcer
-		when: AbMessageAdded
-		do: [ :ann | announced add: ann message ]
-		for: self.
-	[
-	topic respondAiPermissionOnTimeout: timedOut.
-	self assert: announced last equals: pending ]
-		ensure: [ topic announcer unsubscribe: self ]
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testAiPermissionTimeoutOfLastPendingResumesWorking [
-
-	| topic answered timedOut |
-	topic := AbTopic new.
-	topic stateMachine handleEvent: #promptSent.
-	answered := topic addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions.
-	timedOut := topic addAiPermissionRequestAndWaitForHuman: 'Read b?' options: AbConstants defaultApprovalOptions.
-	answered approvalOption: AbConstants allowOnce.
-
-	topic respondAiPermissionOnTimeout: timedOut.
-	self assert: timedOut approvalOption equals: topic settings aiPermissionTimeoutOption.
-	self assert: topic status equals: #working
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testAiPermissionTimeoutOfAlreadyAnsweredMessageKeepsItsAnswer [
-	"The human may answer just before the timeout fires."
-
-	| topic answered |
-	topic := AbTopic new.
-	topic settings aiPermissionTimeoutOption: AbConstants rejectOnce.
-	topic stateMachine handleEvent: #promptSent.
-	answered := topic addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions.
-	topic resolveApproval: answered withOptionId: AbConstants allowOnce.
-
-	topic respondAiPermissionOnTimeout: answered.
-	self assert: answered approvalOption equals: AbConstants allowOnce.
-	self assert: topic status equals: #working
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testAiPermissionTimeoutOfAlreadyAnsweredMessageWithSeveralPendingDoesNotAnnounceTheNextAgain [
-	"The human answers the first request (which announces the second), then the first request's timeout fires."
-
-	| topic answered pending announced |
-	topic := AbTopic new.
-	topic stateMachine handleEvent: #promptSent.
-	answered := topic addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions.
-	pending := topic addAiPermissionRequestAndWaitForHuman: 'Read b?' options: AbConstants defaultApprovalOptions.
-	announced := OrderedCollection new.
-	topic announcer
-		when: AbMessageAdded
-		do: [ :ann | announced add: ann message ]
-		for: self.
-	[
-	topic resolveApproval: answered withOptionId: AbConstants allowOnce.
-	self assert: (announced occurrencesOf: pending) equals: 1.
-
-	topic respondAiPermissionOnTimeout: answered.
-	self assert: (announced occurrencesOf: pending) equals: 1.
-	self assert: answered approvalOption equals: AbConstants allowOnce.
-	self assert: topic status equals: #waitingForHuman ]
-		ensure: [ topic announcer unsubscribe: self ]
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testExportApprovalTimeoutWhileWaitingForHumanKeepsWaitingForHuman [
-	"Export approvals never make the agent wait, so their timeout must not resume working."
-
-	| topic exportApproval aiPermission |
-	topic := AbTopic new.
-	topic stateMachine handleEvent: #promptSent.
-	exportApproval := topic addExportApprovalRequest: 'Export Foo?'.
-	aiPermission := topic addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions.
-
-	topic respondExportOnTimeout: exportApproval.
-	self assert: exportApproval approvalOption equals: topic settings exportApprovalTimeoutOption.
-	self assert: aiPermission approvalOption isNil.
-	self assert: topic status equals: #waitingForHuman
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testResolveApprovalAllowAlways [
-
-	| topic msg |
-	topic := AbTopic new.
-	topic stateMachine handleEvent: #promptSent.
-	topic stateMachine handleEvent: #permissionRequested.
-	msg := AbMessage aiPermissionRequestText: 'May I modify DBAdapter?'.
-	topic messages add: msg.
-	topic resolveCurrentPendingApprovalWithOptionId: AbConstants allowOnce.
-	self assert: msg approvalOption equals: AbConstants allowOnce.
-	self assert: topic status equals: #working
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testResolveApprovalRejectOnce [
-
-	| topic msg |
-	topic := AbTopic new.
-	topic stateMachine handleEvent: #promptSent.
-	topic stateMachine handleEvent: #permissionRequested.
-	msg := AbMessage aiPermissionRequestText: 'May I delete files?'.
-	topic messages add: msg.
-	topic resolveCurrentPendingApprovalWithOptionId: AbConstants rejectOnce.
-	self assert: msg approvalOption equals: AbConstants rejectOnce.
-	self assert: topic status equals: #working
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testPendingApprovalMessageWithId [
-
-	| topic answered pending |
-	topic := AbTopic new.
-	answered := topic addAiPermissionRequest: 'Read a?'.
-	answered approvalOption: AbConstants allowOnce.
-	pending := topic addExportApprovalRequest: 'Export Foo?'.
-	self assert: (topic pendingApprovalMessageWithId: pending id) equals: pending.
-	self assert: (topic pendingApprovalMessageWithId: answered id) isNil.
-	self assert: (topic pendingApprovalMessageWithId: 'no-such-id') isNil
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testResolveApprovalOfAlreadyAnsweredMessageAnnouncesTheNextPending [
-	"The human clicks on a request a timeout has just answered: the click must still
-	bring the next pending request to the screen."
-
-	| topic answered pending announced |
-	topic := AbTopic new.
-	topic stateMachine handleEvent: #promptSent.
-	answered := topic addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions.
-	pending := topic addAiPermissionRequestAndWaitForHuman: 'Read b?' options: AbConstants defaultApprovalOptions.
-	answered approvalOption: AbConstants rejectOnce.
-	announced := OrderedCollection new.
-	topic announcer
-		when: AbMessageAdded
-		do: [ :ann | announced add: ann message ]
-		for: self.
-	[
-	topic resolveApproval: answered withOptionId: AbConstants allowOnce.
-	self assert: announced last equals: pending ]
-		ensure: [ topic announcer unsubscribe: self ]
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testResolveApprovalOfAlreadyAnsweredMessageKeepsItsAnswer [
-	"The request on screen may have been answered by a timeout before the human clicks."
-
-	| topic answered pending |
-	topic := AbTopic new.
-	topic stateMachine handleEvent: #promptSent.
-	answered := topic addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions.
-	pending := topic addAiPermissionRequestAndWaitForHuman: 'Read b?' options: AbConstants defaultApprovalOptions.
-	answered approvalOption: AbConstants rejectOnce.
-
-	topic resolveApproval: answered withOptionId: AbConstants allowOnce.
-	self assert: answered approvalOption equals: AbConstants rejectOnce.
-	self assert: pending approvalOption isNil
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testResolveApprovalWithOptionIdAnswersTheGivenMessage [
-	"An export approval may be on screen while an older AI permission request is pending:
-	the answer must go to the request the human is looking at."
-
-	| topic exportApproval aiPermission |
-	topic := AbTopic new.
-	topic stateMachine handleEvent: #promptSent.
-	exportApproval := topic addExportApprovalRequest: 'Export Foo?'.
-	aiPermission := topic addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions.
-
-	topic resolveApproval: exportApproval withOptionId: AbConstants rejectOnce.
-	self assert: exportApproval approvalOption equals: AbConstants rejectOnce.
-	self assert: aiPermission approvalOption isNil.
-	self assert: topic status equals: #waitingForHuman
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testResolveApprovalOfLastAiPermissionResumesWorkingWithExportApprovalPending [
-	"Only AI permission requests make the agent wait: once none is left, the topic must
-	resume working even if an export approval is still pending, so #turnEnded is not lost."
-
-	| topic aiPermission exportApproval announced |
-	topic := AbTopic new.
-	topic stateMachine handleEvent: #promptSent.
-	exportApproval := topic addExportApprovalRequest: 'Export Foo?'.
-	aiPermission := topic addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions.
-	announced := OrderedCollection new.
-	topic announcer
-		when: AbMessageAdded
-		do: [ :ann | announced add: ann message ]
-		for: self.
-	[
-	topic resolveApproval: aiPermission withOptionId: AbConstants allowOnce.
-	self assert: topic status equals: #working.
-	self assert: exportApproval approvalOption isNil.
-	self assert: announced last equals: exportApproval ]
-		ensure: [ topic announcer unsubscribe: self ]
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testResolveApprovalWhenNotWaitingForHumanDoesNotChangeState [
-
-	| topic msg |
-	topic := AbTopic new.
-	msg := AbMessage aiPermissionRequestText: 'Export?'.
-	topic messages add: msg.
-	topic resolveCurrentPendingApprovalWithOptionId: AbConstants allowOnce.
-	self assert: topic status equals: #initial
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testResolveCurrentPendingApprovalWithOptionId [
-
-	| topic msg |
-	topic := AbTopic new.
-	topic stateMachine handleEvent: #promptSent.
-	topic stateMachine handleEvent: #permissionRequested.
-	msg := AbMessage
-		       aiPermissionRequestText: 'Choose an option'
-		       options: {
-				       'Allow once' -> AbConstants allowOnce.
-				       'Deny' -> AbConstants rejectOnce }.
-	topic messages add: msg.
-	topic resolveCurrentPendingApprovalWithOptionId: AbConstants allowOnce.
-	self assert: msg approvalOption equals: AbConstants allowOnce.
-	self assert: topic status equals: #working
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testResolveCurrentPendingApprovalWithOptionIdResolvesExportApproval [
-	| topic msg |
-	topic := AbTopic new.
-	msg := topic addExportApprovalRequest: 'Export Foo?'.
-	topic resolveCurrentPendingApprovalWithOptionId: AbConstants rejectOnce.
-	self assert: msg approvalOption equals: AbConstants rejectOnce.
-	self assert: topic status equals: #initial
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testResolveApprovalWithSeveralPendingAnnouncesTheNext [
-	"AbChatPresenter shows a request when it is announced; after the first of several
-	concurrent requests is answered, the next one must be announced so it gets shown."
-
-	| topic first second announced |
-	topic := AbTopic new.
-	topic stateMachine handleEvent: #promptSent.
-	first := topic addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions.
-	second := topic addAiPermissionRequestAndWaitForHuman: 'Read b?' options: AbConstants defaultApprovalOptions.
-	announced := OrderedCollection new.
-	topic announcer
-		when: AbMessageAdded
-		do: [ :ann | announced add: ann message ]
-		for: self.
-	[
-	topic resolveCurrentPendingApprovalWithOptionId: AbConstants allowOnce.
-	self assert: (announced includes: first).
-	self assert: announced last equals: second ]
-		ensure: [ topic announcer unsubscribe: self ]
-]
-
-{ #category : 'tests' }
-AbTopicTest >> testResolveApprovalWithSeveralPendingKeepsWaitingForHuman [
-	"The agent may ask for several permissions at once. Answering one must leave the
-	topic waiting for the others, and resume working only after the last one."
-
-	| topic first second |
-	topic := AbTopic new.
-	topic stateMachine handleEvent: #promptSent.
-	first := topic addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions.
-	second := topic addAiPermissionRequestAndWaitForHuman: 'Read b?' options: AbConstants defaultApprovalOptions.
-
-	topic resolveCurrentPendingApprovalWithOptionId: AbConstants allowOnce.
-	self assert: first approvalOption equals: AbConstants allowOnce.
-	self assert: second approvalOption isNil.
-	self assert: topic pendingApprovalMessage equals: second.
-	self assert: topic status equals: #waitingForHuman.
-
-	topic resolveCurrentPendingApprovalWithOptionId: AbConstants rejectOnce.
-	self assert: second approvalOption equals: AbConstants rejectOnce.
 	self assert: topic status equals: #working
 ]
 
