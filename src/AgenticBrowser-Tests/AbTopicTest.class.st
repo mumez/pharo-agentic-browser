@@ -200,6 +200,20 @@ AbTopicTest >> testDisconnectKeepsSessionIdAndAvailableCommandsAndClearsTransien
 ]
 
 { #category : 'tests' }
+AbTopicTest >> testDisconnectWhileWaitingForHumanResumesWorking [
+
+	| topic pending |
+	topic := AbTopic new.
+	topic stateMachine handleEvent: #promptSent.
+	pending := topic addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions.
+	self assert: topic status equals: #waitingForHuman.
+
+	topic disconnect.
+	self assert: pending approvalOption equals: AbConstants disconnected.
+	self assert: topic status equals: #working
+]
+
+{ #category : 'tests' }
 AbTopicTest >> testDoneToWorkingOnNewPrompt [
 
 	| topic |
