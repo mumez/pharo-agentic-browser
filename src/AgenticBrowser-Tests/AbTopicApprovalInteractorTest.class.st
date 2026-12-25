@@ -14,6 +14,50 @@ AbTopicApprovalInteractorTest >> setUp [
 ]
 
 { #category : 'tests' }
+AbTopicApprovalInteractorTest >> testAbortPendingApprovalsAnnouncesEachMessageAfterAbortingAll [
+	"AbChatPresenter shows the next unanswered request when it is announced, so no request
+	may still be pending at the first announcement."
+
+	| topic first second announced pendingAtAnnouncements |
+	topic := AbTopic new.
+	first := topic approvalInteractor addAiPermissionRequest: 'Read a?'.
+	second := topic approvalInteractor addExportApprovalRequest: 'Export Foo?'.
+	announced := OrderedCollection new.
+	pendingAtAnnouncements := OrderedCollection new.
+	topic announcer
+		when: AbMessageAdded
+		do: [ :ann |
+			announced add: ann message.
+			pendingAtAnnouncements add: topic approvalInteractor hasPendingApprovalRequest ]
+		for: self.
+	[
+	topic approvalInteractor abortPendingApprovals.
+	self assert: announced asArray equals: { first. second }.
+	self assert: pendingAtAnnouncements asArray equals: #( false false ) ]
+		ensure: [ topic announcer unsubscribe: self ]
+]
+
+{ #category : 'tests' }
+AbTopicApprovalInteractorTest >> testAbortPendingApprovalsLeavesAnsweredMessagesUntouched [
+
+	| topic answered pending announced |
+	topic := AbTopic new.
+	answered := topic approvalInteractor addAiPermissionRequest: 'Read a?'.
+	topic approvalInteractor resolveApproval: answered withOptionId: AbConstants allowOnce.
+	pending := topic approvalInteractor addAiPermissionRequest: 'Read b?'.
+	announced := OrderedCollection new.
+	topic announcer
+		when: AbMessageAdded
+		do: [ :ann | announced add: ann message ]
+		for: self.
+	[
+	topic approvalInteractor abortPendingApprovals.
+	self assert: answered approvalOption equals: AbConstants allowOnce.
+	self assert: announced asArray equals: { pending } ]
+		ensure: [ topic announcer unsubscribe: self ]
+]
+
+{ #category : 'tests' }
 AbTopicApprovalInteractorTest >> testAddAiPermissionRequestAddsMessage [
 
 	| topic msg |

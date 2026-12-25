@@ -149,6 +149,71 @@ AbTopicTest >> testDisconnectAbortsPendingExportApproval [
 ]
 
 { #category : 'tests' }
+AbTopicTest >> testDisconnectAbortsAllPendingAiPermissions [
+
+	| topic first second |
+	topic := AbTopic new.
+	first := topic approvalInteractor addAiPermissionRequest: 'Read a?'.
+	second := topic approvalInteractor addAiPermissionRequest: 'Read b?'.
+
+	topic disconnect.
+	self assert: first approvalOption equals: AbConstants disconnected.
+	self assert: second approvalOption equals: AbConstants disconnected
+]
+
+{ #category : 'tests' }
+AbTopicTest >> testDisconnectAbortsAllPendingExportApprovals [
+
+	| topic first second |
+	topic := AbTopic new.
+	first := topic approvalInteractor addExportApprovalRequest: 'Export Foo?'.
+	second := topic approvalInteractor addExportApprovalRequest: 'Export Bar?'.
+
+	topic disconnect.
+	self assert: first approvalOption equals: AbConstants disconnected.
+	self assert: second approvalOption equals: AbConstants disconnected
+]
+
+{ #category : 'tests' }
+AbTopicTest >> testDisconnectAbortsMixedPendingApprovalsAndResumesWorking [
+
+	| topic interactor pendingMessages |
+	topic := AbTopic new.
+	topic stateMachine handleEvent: #promptSent.
+	interactor := topic approvalInteractor.
+	pendingMessages := {
+		                   (interactor addExportApprovalRequest: 'Export Foo?').
+		                   (interactor addAiPermissionRequestAndWaitForHuman: 'Read a?' options: AbConstants defaultApprovalOptions).
+		                   (interactor addExportApprovalRequest: 'Export Bar?').
+		                   (interactor addAiPermissionRequestAndWaitForHuman: 'Read b?' options: AbConstants defaultApprovalOptions) }.
+	self assert: topic status equals: #waitingForHuman.
+
+	topic disconnect.
+	pendingMessages do: [ :msg | self assert: msg approvalOption equals: AbConstants disconnected ].
+	self assert: topic status equals: #working
+]
+
+{ #category : 'tests' }
+AbTopicTest >> testDisconnectReleasesAllProcessesWaitingForAiPermission [
+	"Waiting processes poll once a second, so allow more than one polling interval."
+
+	| topic done options |
+	topic := AbTopic new.
+	topic settings aiPermissionWaitTimeoutSeconds: 10.
+	done := Semaphore new.
+	options := Array new: 2.
+	1 to: 2 do: [ :index |
+		[
+		options at: index put: (topic approvalInteractor requestPermission: 'Approve this action?').
+		done signal ] fork ].
+	[ topic messages size = 2 ] whileFalse: [ (Delay forMilliseconds: 1) wait ].
+
+	topic disconnect.
+	2 timesRepeat: [ self deny: (done waitTimeoutMilliseconds: 3000) ].
+	self assert: options equals: { AbConstants disconnected. AbConstants disconnected }
+]
+
+{ #category : 'tests' }
 AbTopicTest >> testDisconnectKeepsSessionIdAndAvailableCommandsAndClearsTransientSessionData [
 
 	| topic session mockClient options modelOption commands |
