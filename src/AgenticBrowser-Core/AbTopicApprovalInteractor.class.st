@@ -20,7 +20,8 @@ Public API and Key Messages:
 - #resolveApproval:withOptionId: - Resolve the approval shown in the UI.
 - #resolveCurrentPendingApprovalWithOptionId: - Resolve the current pending approval (AI permission requests first).
 - #pendingApprovalMessage / #pendingApprovalMessageWithId: - Find an unanswered approval request.
-- #abortPendingApprovals - Release waiting requests when the topic disconnects.
+- #pendingApprovalMessages - All unanswered approval requests, oldest first.
+- #abortPendingApprovals - Release all waiting requests when the topic disconnects.
 
 Internal Representation:
 - topic - The AbTopic I belong to. I keep no approval state of my own.
@@ -49,12 +50,16 @@ AbTopicApprovalInteractor class >> on: anAbTopic [
 
 { #category : 'operations' }
 AbTopicApprovalInteractor >> abortPendingApprovals [
+	"Abort every request before announcing any, so the UI does not show another one that is
+	about to be aborted."
 
-	self pendingAiPermissionMessage ifNotNil: [ :msg |
-		msg approvalOption: AbConstants disconnected.
-		self topic isWaitingForHuman ifTrue: [ self topic stateMachine handleEvent: #humanResponded ] ].
-	self pendingExportApprovalMessage ifNotNil: [ :msg |
-		msg approvalOption: AbConstants disconnected ]
+	| abortedMessages |
+	abortedMessages := self pendingApprovalMessages.
+	abortedMessages do: [ :msg | msg approvalOption: AbConstants disconnected ].
+	abortedMessages do: [ :msg | self topic announceMessageAdded: msg ].
+	(self topic isWaitingForHuman and: [
+		 abortedMessages anySatisfy: [ :msg | msg blocksAgentProgress ] ])
+		ifTrue: [ self topic stateMachine handleEvent: #humanResponded ]
 ]
 
 { #category : 'adding' }
@@ -111,8 +116,7 @@ AbTopicApprovalInteractor >> addExportApprovalRequest: aDescription options: app
 { #category : 'testing' }
 AbTopicApprovalInteractor >> hasPendingApprovalRequest [
 
-	^ self topic messages anySatisfy: [ :m |
-		  m isApprovalRequest and: [ m approvalOption isNil ] ]
+	^ self pendingApprovalMessages notEmpty
 ]
 
 { #category : 'accessing' }
@@ -124,8 +128,8 @@ AbTopicApprovalInteractor >> logger [
 { #category : 'accessing' }
 AbTopicApprovalInteractor >> pendingAiPermissionMessage [
 
-	^ self topic messages
-		detect: [ :m | m isAiPermission and: [ m approvalOption isNil ] ]
+	^ self pendingApprovalMessages
+		detect: [ :m | m isAiPermission ]
 		ifNone: [ nil ]
 ]
 
@@ -138,16 +142,23 @@ AbTopicApprovalInteractor >> pendingApprovalMessage [
 { #category : 'accessing' }
 AbTopicApprovalInteractor >> pendingApprovalMessageWithId: aMessageId [
 
-	^ self topic messages
-		detect: [ :m | m isApprovalRequest and: [ m approvalOption isNil and: [ m id = aMessageId ] ] ]
+	^ self pendingApprovalMessages
+		detect: [ :m | m id = aMessageId ]
 		ifNone: [ nil ]
+]
+
+{ #category : 'accessing' }
+AbTopicApprovalInteractor >> pendingApprovalMessages [
+
+	^ self topic messages select: [ :m |
+		  m isApprovalRequest and: [ m approvalOption isNil ] ]
 ]
 
 { #category : 'accessing' }
 AbTopicApprovalInteractor >> pendingExportApprovalMessage [
 
-	^ self topic messages
-		detect: [ :m | m isExportApproval and: [ m approvalOption isNil ] ]
+	^ self pendingApprovalMessages
+		detect: [ :m | m isExportApproval ]
 		ifNone: [ nil ]
 ]
 
