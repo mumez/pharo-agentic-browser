@@ -16,24 +16,24 @@ AbTopicApprovalInteractorTest >> setUp [
 { #category : 'tests' }
 AbTopicApprovalInteractorTest >> testAbortPendingApprovalsAnnouncesEachMessageAfterAbortingAll [
 	"AbChatPresenter shows the next unanswered request when it is announced, so no request
-	may still be pending at the first announcement."
+	may still be pending at the first announcement: record the options of both each time."
 
-	| topic first second announced pendingAtAnnouncements |
+	| topic first second announced optionsAtAnnouncements |
 	topic := AbTopic new.
 	first := topic approvalInteractor addAiPermissionRequest: 'Read a?'.
 	second := topic approvalInteractor addExportApprovalRequest: 'Export Foo?'.
 	announced := OrderedCollection new.
-	pendingAtAnnouncements := OrderedCollection new.
+	optionsAtAnnouncements := OrderedCollection new.
 	topic announcer
 		when: AbMessageAdded
 		do: [ :ann |
 			announced add: ann message.
-			pendingAtAnnouncements add: topic approvalInteractor hasPendingApprovalRequest ]
+			optionsAtAnnouncements addAll: { first approvalOption. second approvalOption } ]
 		for: self.
 	[
 	topic approvalInteractor abortPendingApprovals.
 	self assert: announced asArray equals: { first. second }.
-	self assert: pendingAtAnnouncements asArray equals: #( false false ) ]
+	self assert: optionsAtAnnouncements asArray equals: (Array new: 4 withAll: AbConstants disconnected) ]
 		ensure: [ topic announcer unsubscribe: self ]
 ]
 
