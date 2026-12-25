@@ -752,19 +752,20 @@ AbTopicManagerRipple >> handleResolveApproval: aMessage [
 	"messageId is optional: clients that send it answer the request they show;
 	others answer the current pending request (see AbTopicApprovalInteractor>>pendingApprovalMessage)."
 
-	| body topicId topic optionId pending |
+	| body topicId topic approvalInteractor optionId pending |
 	body := aMessage body.
 	topicId := body at: 'topicId'.
 	topic := self topicManager at: topicId.
 	topic ifNil: [ self topicNotFoundError: topicId ].
+	approvalInteractor := topic approvalInteractor.
 	pending := (body at: 'messageId' ifAbsent: [ nil ])
-		           ifNil: [ topic approvalInteractor pendingApprovalMessage ]
-		           ifNotNil: [ :messageId | topic approvalInteractor pendingApprovalMessageWithId: messageId ].
+		           ifNil: [ approvalInteractor pendingApprovalMessage ]
+		           ifNotNil: [ :messageId | approvalInteractor pendingApprovalMessageWithId: messageId ].
 	pending ifNil: [ self noPendingApprovalError: topicId ].
 	optionId := (body at: 'optionId') asSymbol.
 	(pending approvalOptions anySatisfy: [ :assoc | assoc value = optionId ])
 		ifFalse: [ self invalidOptionError: optionId ].
-	topic approvalInteractor resolveApproval: pending withOptionId: optionId
+	approvalInteractor resolveApproval: pending withOptionId: optionId
 ]
 
 { #category : 'private' }

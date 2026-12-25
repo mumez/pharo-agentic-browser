@@ -4,7 +4,7 @@ I bridge ACP client callbacks to an AbTopic, translating protocol objects into d
 Responsibility:
 - I implement the ACPClientHandler interface: #sessionUpdate: and #requestPermission:.
 - For session updates I dispatch AI message chunks, thought chunks, available-command updates, and config-option updates to the topic's corresponding methods.
-- For permission requests I extract the human-readable prompt and option associations from the ACPRequestPermission object, delegate to the topic to obtain a human-approved option id, then build and return the ACP response.
+- For permission requests I extract the human-readable prompt and option associations from the ACPRequestPermission object, delegate to the topic's approval interactor to obtain a human-approved option id, then build and return the ACP response.
 
 Collaborators:
 - AbTopic: I call #addAiTextChunk:, #addAiThoughtChunk:, #updateAvailableCommands:, and #updateConfigOptions: on it.

@@ -123,7 +123,7 @@ AbTopic >> agentArguments: anArray [
 	agentArguments := anArray
 ]
 
-{ #category : 'private' }
+{ #category : 'announcements' }
 AbTopic >> announceMessageAdded: aMessage [
 
 	self announcer announce: (AbMessageAdded new
