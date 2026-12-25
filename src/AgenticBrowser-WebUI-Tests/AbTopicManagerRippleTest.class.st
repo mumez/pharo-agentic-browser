@@ -611,9 +611,9 @@ AbTopicManagerRippleTest >> testResolveApprovalWithAnsweredMessageIdSignalsNoPen
 	| topic answered msg |
 	topic := self newMockTopic: 'Approve Test'.
 	AbTopicManager forTest addTopic: topic.
-	answered := topic addAiPermissionRequest: 'Read a?'.
+	answered := topic approvalInteractor addAiPermissionRequest: 'Read a?'.
 	answered approvalOption: AbConstants rejectOnce.
-	topic addAiPermissionRequest: 'Read b?'.
+	topic approvalInteractor addAiPermissionRequest: 'Read b?'.
 	mockSocket reset.
 	msg := self sendMessage: '/approval/resolve'
 		       body: (Dictionary new
@@ -632,8 +632,8 @@ AbTopicManagerRippleTest >> testResolveApprovalWithMessageIdAnswersThatMessage [
 	| topic exportApproval aiPermission msg |
 	topic := self newMockTopic: 'Approve Test'.
 	AbTopicManager forTest addTopic: topic.
-	exportApproval := topic addExportApprovalRequest: 'Export Foo?'.
-	aiPermission := topic addAiPermissionRequest: 'Read a?'.
+	exportApproval := topic approvalInteractor addExportApprovalRequest: 'Export Foo?'.
+	aiPermission := topic approvalInteractor addAiPermissionRequest: 'Read a?'.
 	msg := self sendMessage: '/approval/resolve'
 		       body: (Dictionary new
 			        at: 'topicId' put: topic topicId;

@@ -10,7 +10,8 @@ Responsibility:
 - I throttle chat notifications per package using a configurable minimum interval.
 
 Collaborators:
-- AbTopic: I am owned by a topic and delegate approval requests, logging, and system messages back to it.
+- AbTopic: I am owned by a topic and delegate logging and system messages back to it.
+- AbTopicApprovalInteractor: I ask the topic's interactor for export approvals.
 - AbWorkingDirectory: I call it to export classes when approval is granted.
 - SystemAnnouncer: I subscribe to image change events while watching.
 
@@ -201,7 +202,7 @@ AbTopicRelatedPackagesWatcher >> requestApprovalToExportClass: aClassName in: aP
 			self logger debug: 'requestApprovalToExportClass:in: throttled, exporting without approval'.
 			self exportClassWithPostIfNeeded: aClassName in: aPackageName.
 			^ self ].
-	approvalOption := self topic requestPackageExport:
+	approvalOption := self topic approvalInteractor requestPackageExport:
 		                    (self exportApprovalPromptFor: aPackageName).
 	self handleExportClassApprovalResponse: approvalOption className: aClassName in: aPackageName
 ]

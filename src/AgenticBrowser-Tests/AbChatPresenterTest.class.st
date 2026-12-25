@@ -81,7 +81,7 @@ AbChatPresenterTest >> testStatusChangeToWorkingKeepsExportApprovalOnScreen [
 	| topic exportApproval |
 	topic := self newTopic.
 	presenter topic: topic.
-	exportApproval := topic addExportApprovalRequest: 'Export Foo?'.
+	exportApproval := topic approvalInteractor addExportApprovalRequest: 'Export Foo?'.
 	presenter enterApprovalMode: exportApproval.
 	presenter onTopicStatusChanged: topic status: #working.
 	self assert: presenter pendingApprovalMessage equals: exportApproval.
@@ -94,7 +94,7 @@ AbChatPresenterTest >> testStatusChangeToWorkingExitsAiPermissionApprovalMode [
 	| topic aiPermission |
 	topic := self newTopic.
 	presenter topic: topic.
-	aiPermission := topic addAiPermissionRequest: 'Read a?'.
+	aiPermission := topic approvalInteractor addAiPermissionRequest: 'Read a?'.
 	presenter enterApprovalMode: aiPermission.
 	presenter onTopicStatusChanged: topic status: #working.
 	self assert: presenter pendingApprovalMessage isNil.
@@ -121,7 +121,7 @@ AbChatPresenterTest >> testConfirmApprovalExitsApprovalMode [
 	| topic approvalMessage |
 	topic := self newTopic.
 	presenter topic: topic.
-	approvalMessage := topic addAiPermissionRequest: 'Allow package export?'.
+	approvalMessage := topic approvalInteractor addAiPermissionRequest: 'Allow package export?'.
 	presenter enterApprovalMode: approvalMessage.
 	presenter onConfirmButtonClicked.
 	self assert: approvalMessage approvalOption equals: AbConstants allowOnce.
@@ -136,7 +136,7 @@ AbChatPresenterTest >> testConfirmApprovalUsesSelectedOptionId [
 	| topic approvalMessage |
 	topic := self newTopic.
 	presenter topic: topic.
-	approvalMessage := topic
+	approvalMessage := topic approvalInteractor
 		                   addAiPermissionRequest: 'Pick an option'
 		                   options: {
 						                   'Allow once' -> AbConstants allowOnce.
@@ -153,8 +153,8 @@ AbChatPresenterTest >> testConfirmApprovalAnswersTheMessageOnScreen [
 	| topic exportApproval aiPermission |
 	topic := self newTopic.
 	presenter topic: topic.
-	exportApproval := topic addExportApprovalRequest: 'Export Foo?'.
-	aiPermission := topic addAiPermissionRequest: 'Read a?'.
+	exportApproval := topic approvalInteractor addExportApprovalRequest: 'Export Foo?'.
+	aiPermission := topic approvalInteractor addAiPermissionRequest: 'Read a?'.
 	presenter enterApprovalMode: exportApproval.
 	presenter onConfirmButtonClicked.
 	self assert: exportApproval approvalOption equals: presenter confirmPresenter selectedOptionId.
@@ -167,7 +167,7 @@ AbChatPresenterTest >> testConfirmButtonClickSwitchesToNormalInputPresenter [
 	| topic approvalMessage |
 	topic := self newTopic.
 	presenter topic: topic.
-	approvalMessage := topic addAiPermissionRequest: 'Allow?'.
+	approvalMessage := topic approvalInteractor addAiPermissionRequest: 'Allow?'.
 	presenter enterApprovalMode: approvalMessage.
 	presenter onConfirmButtonClicked.
 	self assert: presenter currentAnswerAreaPresenter equals: presenter normalInputPresenter
@@ -179,7 +179,7 @@ AbChatPresenterTest >> testDenyApprovalExitsApprovalMode [
 	| topic approvalMessage |
 	topic := self newTopic.
 	presenter topic: topic.
-	approvalMessage := topic addAiPermissionRequest: 'Allow package export?'.
+	approvalMessage := topic approvalInteractor addAiPermissionRequest: 'Allow package export?'.
 	presenter enterApprovalMode: approvalMessage.
 	presenter onDenyButtonClicked.
 	self assert: presenter pendingApprovalMessage isNil
@@ -191,8 +191,8 @@ AbChatPresenterTest >> testDenyApprovalAnswersTheMessageOnScreen [
 	| topic exportApproval aiPermission |
 	topic := self newTopic.
 	presenter topic: topic.
-	exportApproval := topic addExportApprovalRequest: 'Export Foo?'.
-	aiPermission := topic addAiPermissionRequest: 'Read a?'.
+	exportApproval := topic approvalInteractor addExportApprovalRequest: 'Export Foo?'.
+	aiPermission := topic approvalInteractor addAiPermissionRequest: 'Read a?'.
 	presenter enterApprovalMode: exportApproval.
 	presenter onDenyButtonClicked.
 	self assert: exportApproval approvalOption equals: presenter confirmPresenter selectedOptionIdForDenyAction.
@@ -205,7 +205,7 @@ AbChatPresenterTest >> testDenyApprovalUsesSecondOptionInTwoItemMode [
 	| topic approvalMessage |
 	topic := self newTopic.
 	presenter topic: topic.
-	approvalMessage := topic
+	approvalMessage := topic approvalInteractor
 		                   addAiPermissionRequest: 'Pick an option'
 		                   options: {
 						                   'First option' -> #first_option.
@@ -221,7 +221,7 @@ AbChatPresenterTest >> testDenyButtonClickSwitchesToNormalInputPresenter [
 	| topic approvalMessage |
 	topic := self newTopic.
 	presenter topic: topic.
-	approvalMessage := topic addAiPermissionRequest: 'Allow?'.
+	approvalMessage := topic approvalInteractor addAiPermissionRequest: 'Allow?'.
 	presenter enterApprovalMode: approvalMessage.
 	presenter onDenyButtonClicked.
 	self assert: presenter currentAnswerAreaPresenter equals: presenter normalInputPresenter

@@ -431,13 +431,16 @@ AbTopicManagerTest >> testTopicLazyInstVarsAreNilAfterFuelRoundTrip [
 	topic announcer.
 	topic workingDirectory.
 	topic relatedPackagesWatcher.
+	topic approvalInteractor.
 	topic logger.
 	bytes := FLSerializer serializeToByteArray: topic.
 	materialized := FLMaterializer materializeFromByteArray: bytes.
 	self assert: (materialized instVarNamed: 'announcer') isNil.
 	self assert: (materialized instVarNamed: 'workingDirectory') isNil.
 	self assert: (materialized instVarNamed: 'relatedPackagesWatcher') isNil.
-	self assert: (materialized instVarNamed: 'logger') isNil
+	self assert: (materialized instVarNamed: 'approvalInteractor') isNil.
+	self assert: (materialized instVarNamed: 'logger') isNil.
+	self assert: materialized approvalInteractor topic identicalTo: materialized
 ]
 
 { #category : 'tests' }

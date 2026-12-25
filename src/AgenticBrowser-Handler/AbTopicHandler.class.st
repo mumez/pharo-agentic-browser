@@ -7,7 +7,8 @@ Responsibility:
 - For permission requests I extract the human-readable prompt and option associations from the ACPRequestPermission object, delegate to the topic to obtain a human-approved option id, then build and return the ACP response.
 
 Collaborators:
-- AbTopic: I call #addAiTextChunk:, #addAiThoughtChunk:, #updateAvailableCommands:, #updateConfigOptions:, and #requestPermission:options: on it.
+- AbTopic: I call #addAiTextChunk:, #addAiThoughtChunk:, #updateAvailableCommands:, and #updateConfigOptions: on it.
+- AbTopicApprovalInteractor: I call #requestPermission:options: on the topic's interactor.
 - ACPClientHandler: My superclass; defines the callback interface expected by ACPClient.
 - ACPRequestPermission / ACPRequestPermissionResponse: ACP protocol objects I receive and respond to.
 - AbConstants: I fall back to its default allow/deny option symbols when the permission request carries no options.
@@ -100,7 +101,7 @@ AbTopicHandler >> requestPermission: anACPRequestPermission [
 
 	| response approvalOptionId |
 	self logger debug: 'requestPermission: ' , anACPRequestPermission printString.
-	approvalOptionId := self topic
+	approvalOptionId := self topic approvalInteractor
 		                  requestPermission: (self permissionPromptTextFor: anACPRequestPermission)
 		                  options: (self permissionOptionsFor: anACPRequestPermission).
 	self logger debug: 'requestPermission: got approvalOption='

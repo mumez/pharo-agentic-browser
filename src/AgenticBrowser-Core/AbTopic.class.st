@@ -4,11 +4,11 @@ I represent a single AI agent conversation session, called a topic.
 Responsibility:
 - I maintain the conversation history (messages), agent configuration, and FSM lifecycle state.
 - I coordinate sending prompts to the agent and handling responses.
-- I manage human-in-the-loop approval flows for AI permission and package export requests.
 - I track per-topic settings, working directory, and goal completion.
 
 Collaborators:
 - AbTopicSession: I delegate ACP client connections and session lifecycle to it.
+- AbTopicApprovalInteractor: I delegate human-in-the-loop approvals (AI permission and package export requests) to it.
 - AbTopicManager: I am registered and persisted through it.
 - AbWorkingDirectory: I manage the filesystem workspace for the agent via it.
 - AbTopicRelatedPackagesWatcher: I use it to monitor Pharo image changes.
@@ -18,9 +18,7 @@ Collaborators:
 
 Public API and Key Messages:
 - #sendPrompt: / #sendPrompt:withResources: - Send a human message and execute the agent.
-- #requestPermission: / #requestPermission:options: - Block the agent thread for human approval.
-- #resolveApproval:withOptionId: - Resolve the approval shown in the UI.
-- #resolveCurrentPendingApprovalWithOptionId: - Resolve the current pending approval (AI permission requests first).
+- #approvalInteractor - Access the object that requests, waits for, and resolves human approvals.
 - #goalDescription: - Set a goal and notify the agent.
 - #status - Return the current FSM state name (#initial, #working, #waitingForHuman, #endTurn, #goalAchieved).
 
@@ -33,8 +31,7 @@ Internal Representation:
 - settings - Lazy copy of AbSettings.default; per-topic overrides global config.
 
 Implementation Points:
-- Approval waits are blocking (poll loop on agent thread); the UI thread is never blocked.
-- announcer, logger, workingDirectory, and relatedPackagesWatcher are excluded from Fuel serialization and recreated lazily after load.
+- announcer, logger, workingDirectory, relatedPackagesWatcher, and approvalInteractor are excluded from Fuel serialization and recreated lazily after load.
 - topic name is an alias for title; programmatic lookup via AbTopicManager>>topicsNamed: matches against the title.
 "
 Class {
@@ -55,7 +52,8 @@ Class {
 		'logger',
 		'topicGoal',
 		'session',
-		'settings'
+		'settings',
+		'approvalInteractor'
 	],
 	#category : 'AgenticBrowser-Core',
 	#package : 'AgenticBrowser-Core'
@@ -64,17 +62,7 @@ Class {
 { #category : 'fuel' }
 AbTopic class >> fuelIgnoredInstanceVariableNames [
 
-	^ #( 'announcer' 'logger' 'workingDirectory' 'relatedPackagesWatcher' )
-]
-
-{ #category : 'approval-private' }
-AbTopic >> abortPendingApprovals [
-
-	self pendingAiPermissionMessage ifNotNil: [ :msg |
-		msg approvalOption: AbConstants disconnected.
-		self isWaitingForHuman ifTrue: [ self stateMachine handleEvent: #humanResponded ] ].
-	self pendingExportApprovalMessage ifNotNil: [ :msg |
-		msg approvalOption: AbConstants disconnected ]
+	^ #( 'announcer' 'logger' 'workingDirectory' 'relatedPackagesWatcher' 'approvalInteractor' )
 ]
 
 { #category : 'private' }
@@ -93,37 +81,6 @@ AbTopic >> addAiChunk: aString think: aBoolean [
 ]
 
 { #category : 'operations' }
-AbTopic >> addAiPermissionRequest: aDescription [
-
-	^ self
-		addAiPermissionRequest: aDescription
-		options: AbConstants defaultApprovalOptions
-]
-
-{ #category : 'approval-private' }
-AbTopic >> addAiPermissionRequest: aDescription options: approvalOptions [
-
-	| msg |
-	msg := AbMessage
-		       aiPermissionRequestText: aDescription
-		       options: approvalOptions.
-	self messages add: msg.
-	self announceMessageAdded: msg.
-	^ msg
-]
-
-{ #category : 'approval-private' }
-AbTopic >> addAiPermissionRequestAndWaitForHuman: aDescription options: approvalOptions [
-
-	| msg |
-	msg := self addAiPermissionRequest: aDescription options: approvalOptions.
-	self stateMachine handleEvent: #permissionRequested.
-	self logger debug: 'addAiPermissionRequest: status(after permissionRequested)='
-		, self status printString.
-	^ msg
-]
-
-{ #category : 'operations' }
 AbTopic >> addAiTextChunk: aString [
 
 	self addAiChunk: aString think: false
@@ -133,26 +90,6 @@ AbTopic >> addAiTextChunk: aString [
 AbTopic >> addAiThoughtChunk: aString [
 
 	self addAiChunk: aString think: true
-]
-
-{ #category : 'operations' }
-AbTopic >> addExportApprovalRequest: aDescription [
-
-	^ self
-		addExportApprovalRequest: aDescription
-		options: AbConstants defaultApprovalOptions
-]
-
-{ #category : 'approval-private' }
-AbTopic >> addExportApprovalRequest: aDescription options: approvalOptions [
-
-	| msg |
-	msg := AbMessage
-		       exportApprovalRequestText: aDescription
-		       options: approvalOptions.
-	self messages add: msg.
-	self announceMessageAdded: msg.
-	^ msg
 ]
 
 { #category : 'operations' }
@@ -209,6 +146,12 @@ AbTopic >> announceStatusChanged: updatedStatus [
 { #category : 'accessing' }
 AbTopic >> announcer [
 	^ announcer ifNil: [ announcer := Announcer new ]
+]
+
+{ #category : 'accessing' }
+AbTopic >> approvalInteractor [
+
+	^ approvalInteractor ifNil: [ approvalInteractor := AbTopicApprovalInteractor forTopic: self ]
 ]
 
 { #category : 'accessing' }
@@ -312,7 +255,7 @@ AbTopic >> modeConfigOption [
 AbTopic >> disconnect [
 
 	self session disconnect.
-	self abortPendingApprovals
+	self approvalInteractor abortPendingApprovals
 ]
 
 { #category : 'private' }
@@ -334,13 +277,6 @@ AbTopic >> goalDescription: aString [
 AbTopic >> hasPackagePrefix: aString [
 
 	^ packagePrefixes includes: aString
-]
-
-{ #category : 'accessing' }
-AbTopic >> hasPendingApprovalRequest [
-
-	^ messages anySatisfy: [ :m |
-		  m isApprovalRequest and: [ m approvalOption isNil ] ]
 ]
 
 { #category : 'initialization' }
@@ -486,68 +422,6 @@ AbTopic >> packagePrefixes: aCollection [
 	packagePrefixes := aCollection asSet
 ]
 
-{ #category : 'approval-private' }
-AbTopic >> pendingAiPermissionMessage [
-
-	^ self messages
-		detect: [ :m | m isAiPermission and: [ m approvalOption isNil ] ]
-		ifNone: [ nil ]
-]
-
-{ #category : 'approval-private' }
-AbTopic >> pendingApprovalMessage [
-
-	^ self pendingAiPermissionMessage ifNil: [ self pendingExportApprovalMessage ]
-]
-
-{ #category : 'approval-private' }
-AbTopic >> pendingApprovalMessageWithId: aMessageId [
-
-	^ self messages
-		detect: [ :m | m isApprovalRequest and: [ m approvalOption isNil and: [ m id = aMessageId ] ] ]
-		ifNone: [ nil ]
-]
-
-{ #category : 'approval-private' }
-AbTopic >> pendingExportApprovalMessage [
-
-	^ self messages
-		detect: [ :m | m isExportApproval and: [ m approvalOption isNil ] ]
-		ifNone: [ nil ]
-]
-
-{ #category : 'approval-private' }
-AbTopic >> respondAiPermissionOnTimeout: aMessage [
-	"Resolve it the same way as a human answer, so other pending requests keep the topic waiting for human.
-	A message the human answered just before the timeout was already resolved."
-
-	self
-		respondOnTimeoutBy: [
-			self logger debug: 'requestPermission: timeout reached, auto resolving by timeout option'.
-			self resolveApproval: aMessage withOptionId: self settings aiPermissionTimeoutOption ]
-		doNothingIfAnswered: aMessage
-]
-
-{ #category : 'approval-private' }
-AbTopic >> respondExportOnTimeout: aMessage [
-	"Export approvals never make the agent wait, so the state is left unchanged."
-
-	self
-		respondOnTimeoutBy: [
-			self logger debug: 'requestPackageExport: timeout reached, auto resolving by timeout option'.
-			aMessage approvalOption: self settings exportApprovalTimeoutOption.
-			self announceMessageAdded: aMessage ]
-		doNothingIfAnswered: aMessage
-]
-
-{ #category : 'approval-private' }
-AbTopic >> respondOnTimeoutBy: aBlock doNothingIfAnswered: aMessage [
-	"A timeout resolves only a message nobody answered yet; the human may have answered just before it fired."
-
-	aMessage approvalOption ifNotNil: [ ^ self ].
-	aBlock value
-]
-
 { #category : 'accessing' }
 AbTopic >> relatedPackagesWatcher [
 
@@ -567,66 +441,9 @@ AbTopic >> removePackagePrefix: aString [
 ]
 
 { #category : 'operations' }
-AbTopic >> requestPackageExport: aDescription [
-
-	| msg responseOnTime |
-	self logger debug: 'requestPackageExport: waiting for human. description=' , aDescription printString.
-	msg := self addExportApprovalRequest: aDescription options: AbConstants defaultApprovalOptions.
-	responseOnTime := self waitForExportApprovalOf: msg.
-	responseOnTime ifNil: [self respondExportOnTimeout: msg].
-	self logger debug: 'requestPackageExport: done. response=' , msg approvalOption printString.
-	^ msg approvalOption
-]
-
-{ #category : 'operations' }
-AbTopic >> requestPermission: aDescription [
-
-	^ self requestPermission: aDescription options: AbConstants defaultApprovalOptions
-]
-
-{ #category : 'operations' }
-AbTopic >> requestPermission: aDescription options: approvalOptions [
-
-	| msg responseOnTime |
-	self logger debug: 'requestPermission: waiting for human. description=' , aDescription printString.
-	msg := self addAiPermissionRequestAndWaitForHuman: aDescription options: approvalOptions.
-	responseOnTime := self waitForAiPermissionOf: msg.
-	responseOnTime ifNil: [self respondAiPermissionOnTimeout: msg].
-	self logger debug: 'requestPermission: done. response=' , msg approvalOption printString.
-	^ msg approvalOption
-]
-
-{ #category : 'operations' }
 AbTopic >> resetFromGoalAchieved [
 
 	self stateMachine handleEvent: #reset
-]
-
-{ #category : 'operations' }
-AbTopic >> resolveApproval: anApprovalMessage withOptionId: anOptionId [
-	"Answer anApprovalMessage, the request shown to the human; it may already have been
-	answered by a timeout, which keeps its answer. The agent may ask for several permissions
-	at once: announce the next pending request, and resume working once no request that
-	blocks the agent is left (#pendingApprovalMessage answers those first)."
-
-	anApprovalMessage ifNil: [ ^ self ].
-	anApprovalMessage approvalOption ifNil: [
-		anApprovalMessage approvalOption: anOptionId.
-		self announceMessageAdded: anApprovalMessage ].
-	self pendingApprovalMessage ifNotNil: [ :next |
-		self announceMessageAdded: next.
-		next blocksAgentProgress ifTrue: [ ^ self ] ].
-	self isWaitingForHuman ifTrue: [ self stateMachine handleEvent: #humanResponded ].
-	self logger debug: 'resolveApproval: status(after humanResponded)=' , self status printString.
-	self logger debug: 'resolveApproval: done'
-]
-
-{ #category : 'operations' }
-AbTopic >> resolveCurrentPendingApprovalWithOptionId: anOptionId [
-	"Answer the current pending request (see #pendingApprovalMessage: AI permission requests
-	come before export approvals), for clients that do not know which request is shown."
-
-	self resolveApproval: self pendingApprovalMessage withOptionId: anOptionId
 ]
 
 { #category : 'operations' }
@@ -815,33 +632,6 @@ AbTopic >> setConfigOptionId: aConfigId value: aValue [
 { #category : 'accessing' }
 AbTopic >> updatedExternalPackageNames [
 	^ updatedExternalPackageNames
-]
-
-{ #category : 'approval-private' }
-AbTopic >> waitForAiPermissionOf: aMessage [
-
-	^ self
-		waitForApprovalOf: aMessage
-		timeoutSeconds: self settings aiPermissionWaitTimeoutSeconds
-]
-
-{ #category : 'approval-private' }
-AbTopic >> waitForApprovalOf: aMessage timeoutSeconds: timeoutSeconds [
-
-	| waitSeconds |
-	waitSeconds := 0.
-	[ aMessage approvalOption isNil and: [ waitSeconds < timeoutSeconds ] ] whileTrue: [
-		1 second wait.
-		waitSeconds := waitSeconds + 1 ].
-	^ aMessage approvalOption
-]
-
-{ #category : 'approval-private' }
-AbTopic >> waitForExportApprovalOf: aMessage [
-
-	^ self
-		waitForApprovalOf: aMessage
-		timeoutSeconds: self settings exportApprovalWaitTimeoutSeconds
 ]
 
 { #category : 'accessing' }

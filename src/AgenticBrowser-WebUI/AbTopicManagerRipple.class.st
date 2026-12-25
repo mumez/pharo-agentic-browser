@@ -750,7 +750,7 @@ AbTopicManagerRipple >> handleCancelPrompt: aMessage [
 { #category : 'send handling' }
 AbTopicManagerRipple >> handleResolveApproval: aMessage [
 	"messageId is optional: clients that send it answer the request they show;
-	others answer the current pending request (see AbTopic>>pendingApprovalMessage)."
+	others answer the current pending request (see AbTopicApprovalInteractor>>pendingApprovalMessage)."
 
 	| body topicId topic optionId pending |
 	body := aMessage body.
@@ -758,13 +758,13 @@ AbTopicManagerRipple >> handleResolveApproval: aMessage [
 	topic := self topicManager at: topicId.
 	topic ifNil: [ self topicNotFoundError: topicId ].
 	pending := (body at: 'messageId' ifAbsent: [ nil ])
-		           ifNil: [ topic pendingApprovalMessage ]
-		           ifNotNil: [ :messageId | topic pendingApprovalMessageWithId: messageId ].
+		           ifNil: [ topic approvalInteractor pendingApprovalMessage ]
+		           ifNotNil: [ :messageId | topic approvalInteractor pendingApprovalMessageWithId: messageId ].
 	pending ifNil: [ self noPendingApprovalError: topicId ].
 	optionId := (body at: 'optionId') asSymbol.
 	(pending approvalOptions anySatisfy: [ :assoc | assoc value = optionId ])
 		ifFalse: [ self invalidOptionError: optionId ].
-	topic resolveApproval: pending withOptionId: optionId
+	topic approvalInteractor resolveApproval: pending withOptionId: optionId
 ]
 
 { #category : 'private' }
