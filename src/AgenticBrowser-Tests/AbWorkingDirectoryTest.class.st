@@ -391,28 +391,21 @@ AbWorkingDirectoryTest >> testEnsureExistsLeavesAnExistingDirectoryUnassigned [
 { #category : 'tests' }
 AbWorkingDirectoryTest >> testDetectPackagePrefixesFromDirectoryWithSrc [
 
-	| dir prefixes |
-	dir := FileLocator temp / ('test-ab-dialog-' , UUID new asString36).
-	(dir / 'src' / 'ACP-Core') ensureCreateDirectory.
-	(dir / 'src' / 'ACP-UI') ensureCreateDirectory.
-	(dir / 'src' / 'BaselineOfACP') ensureCreateDirectory.
-	[
-	prefixes := AbWorkingDirectory detectPackagePrefixesFromDirectory: dir fullName.
-	self assert: (prefixes includes: 'ACP-*').
-	self assert: (prefixes includes: 'BaselineOfACP') ]
-		ensure: [ dir deleteAll ]
+	self withTempDirectoryDo: [ :root |
+		| prefixes |
+		(root / 'src' / 'ACP-Core') ensureCreateDirectory.
+		(root / 'src' / 'ACP-UI') ensureCreateDirectory.
+		(root / 'src' / 'BaselineOfACP') ensureCreateDirectory.
+		prefixes := AbWorkingDirectory detectPackagePrefixesFromDirectory: root fullName.
+		self assert: (prefixes includes: 'ACP-*').
+		self assert: (prefixes includes: 'BaselineOfACP') ]
 ]
 
 { #category : 'tests' }
 AbWorkingDirectoryTest >> testDetectPackagePrefixesReturnsEmptyForNoSrcDir [
 
-	| dir prefixes |
-	dir := FileLocator temp / ('test-ab-dialog-' , UUID new asString36).
-	dir ensureCreateDirectory.
-	[
-	prefixes := AbWorkingDirectory detectPackagePrefixesFromDirectory: dir fullName.
-	self assert: prefixes isEmpty ]
-		ensure: [ dir deleteAll ]
+	self withTempDirectoryDo: [ :root |
+		self assert: (AbWorkingDirectory detectPackagePrefixesFromDirectory: root fullName) isEmpty ]
 ]
 
 { #category : 'tests' }

@@ -195,6 +195,28 @@ AbInitialTopicsLoaderTest >> testLoadSkipsTopicWithMissingWorkingDir [
 ]
 
 { #category : 'tests' }
+AbInitialTopicsLoaderTest >> testLoadSkipsTopicWithNonStringTitle [
+
+	self assertOnlyValidTopicIsLoadedWith: (self newInitialTopicTitled: 42)
+]
+
+{ #category : 'tests' }
+AbInitialTopicsLoaderTest >> testLoadSkipsTopicWithNonStringAgentName [
+
+	self assertOnlyValidTopicIsLoadedWith: ((self newInitialTopicTitled: 'Non-string agent')
+			 at: 'agentName' put: 42;
+			 yourself)
+]
+
+{ #category : 'tests' }
+AbInitialTopicsLoaderTest >> testLoadSkipsTopicWithNonStringWorkingDir [
+
+	self assertOnlyValidTopicIsLoadedWith: ((self newInitialTopicTitled: 'Non-string dir')
+			 at: 'workingDir' put: 42;
+			 yourself)
+]
+
+{ #category : 'tests' }
 AbInitialTopicsLoaderTest >> testLoadSkipsInitialTopicThatIsNotAnObject [
 
 	self assertOnlyValidTopicIsLoadedWith: 'just a string'

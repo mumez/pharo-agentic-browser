@@ -285,7 +285,7 @@ To start a fresh environment (e.g. a disposable image) with topics already regis
 | Key | Required | Description |
 |---|---|---|
 | `title` | yes | Topic title |
-| `agentName` | no | Name of one of the agents in `AbSettings default codingAgents` (see [Supported Agents](#supported-agents)); defaults to `claude-agent-acp` |
+| `agentName` | no | Name of a coding agent, i.e. a key of `AbSettings default agentArgumentsPresets` (see [Supported Agents](#supported-agents)); defaults to `claude-agent-acp` |
 | `workingDir` | no | Existing directory, as an absolute path or a path starting with `~`. Package prefixes are detected from its `src/` directory, as in the New Topic dialog. Defaults to a new directory under the AgenticBrowser root directory |
 
 The file is read by `AgenticBrowser open` and `AgenticBrowser startWebUI`, only while `ab-topics.fuel` does not exist and no topic is registered. Once topics have been saved, `ab-init.json` is no longer used. A topic with an invalid value is skipped, and a malformed file is ignored; both write a warning to the Transcript.
