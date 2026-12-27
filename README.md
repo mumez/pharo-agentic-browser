@@ -266,6 +266,30 @@ AbTopicManager save.
 AbTopicManager load.
 ```
 
+### Initial Topics
+
+To start a fresh environment (e.g. a disposable image) with topics already registered, place an `ab-init.json` file in your AgenticBrowser root directory (default: `<imageDir>/agentic-browser/ab-init.json`):
+
+```json
+{
+  "initialTopics": [
+    {
+      "title": "My project",
+      "agentName": "claude-agent-acp",
+      "workingDir": "~/git/my-project"
+    }
+  ]
+}
+```
+
+| Key | Required | Description |
+|---|---|---|
+| `title` | yes | Topic title |
+| `agentName` | no | Name of one of the agents in `AbSettings default codingAgents` (see [Supported Agents](#supported-agents)); defaults to `claude-agent-acp` |
+| `workingDir` | no | Existing directory, as an absolute path or a path starting with `~`. Package prefixes are detected from its `src/` directory, as in the New Topic dialog. Defaults to a new directory under the AgenticBrowser root directory |
+
+The file is read by `AgenticBrowser open` and `AgenticBrowser startWebUI`, only while `ab-topics.fuel` does not exist and no topic is registered. Once topics have been saved, `ab-init.json` is no longer used. A topic with an invalid value is skipped, and a malformed file is ignored; both write a warning to the Transcript.
+
 ### MCP Servers
 
 Place a `mcp.json` file in your AgenticBrowser root directory (default: `<imageDir>/agentic-browser/mcp.json`) to configure MCP servers passed to the agent on session start:

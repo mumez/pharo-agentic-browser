@@ -4,6 +4,7 @@ I am the singleton registry and persistence manager for all AbTopic instances.
 Responsibility:
 - I maintain the collection of active topics keyed by their topicId.
 - I persist topics to and load them from a Fuel binary file (ab-topics.fuel).
+- When ab-topics.fuel does not exist on load and I have no topics yet, I register the initial topics described in ab-init.json.
 - I announce AbTopicAdded when a topic is registered.
 - I announce AbTopicRemoved when a topic is removed.
 - I clean up (stop watching, disconnect) topics on removal or image re-initialization.
@@ -19,12 +20,13 @@ Collaborators:
 - AbTopicAdded: I announce it when a new topic is added.
 - AbTopicRemoved: I announce it when a topic is removed.
 - FLSerializer / FLMaterializer: I use the Fuel framework for binary serialization.
+- AbInitialTopicsLoader: I ask it for the initial topics when there is no ab-topics.fuel.
 - AbCritReviewFinishResultsManager: I ask it to deliver pending crit review results to my topics; it looks them up with #at:.
 - AbSettings: I read #monitoringIntervalSeconds through #settings.
 
 Public API and Key Messages:
 - AbTopicManager class>>#default - Access the global singleton.
-- AbTopicManager class>>load / #save - Load from / save to ab-topics.fuel.
+- AbTopicManager class>>load / #save - Load from / save to ab-topics.fuel. #load falls back to the initial topics of ab-init.json.
 - #addTopic: - Register a topic and announce AbTopicAdded.
 - #removeTopic: - Teardown, deregister, and announce AbTopicRemoved.
 - #topics - All registered topics as an Array.
@@ -188,12 +190,20 @@ AbTopicManager class >> shutDown: isImageQuitting [
 { #category : 'persistence' }
 AbTopicManager class >> load [
 
+	self loadDefaultFrom: self defaultFileReference ifAbsentAddTopicsBy: AbInitialTopicsLoader new
+]
+
+{ #category : 'persistence' }
+AbTopicManager class >> loadDefaultFrom: aFileReference ifAbsentAddTopicsBy: anInitialTopicsLoader [
+
 	| newDefault |
-	self defaultFileReference exists ifFalse: [ ^ self ].
+	aFileReference exists ifFalse: [
+		self default addInitialTopicsBy: anInitialTopicsLoader.
+		^ self ].
 	default ifNotNil: [
 		default cleanupAllTopics.
 		default stopMonitoring ].
-	newDefault := self loadFrom: self defaultFileReference.
+	newDefault := self loadFrom: aFileReference.
 	self defaultLoaded: newDefault
 ]
 
@@ -226,6 +236,14 @@ AbTopicManager >> saveTo: aFileReference [
 
 	aFileReference parent ensureCreateDirectory.
 	FLSerializer serialize: self toFileNamed: aFileReference fullName
+]
+
+{ #category : 'operations' }
+AbTopicManager >> addInitialTopicsBy: anInitialTopicsLoader [
+	"Do nothing when I already have topics. Without this check, reopening AgenticBrowser before the first save would add the initial topics again."
+
+	self topics ifNotEmpty: [ ^ self ].
+	anInitialTopicsLoader load do: [ :each | self addTopic: each ]
 ]
 
 { #category : 'operations' }
