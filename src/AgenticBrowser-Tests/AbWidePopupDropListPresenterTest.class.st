@@ -76,7 +76,7 @@ AbWidePopupDropListPresenterTest >> testBuildsWidePopupDropListMorph [
 AbWidePopupDropListPresenterTest >> testPopupListWidensToFitWidestItem [
 
 	| widestItem font |
-	SmalltalkImage current isInteractiveGraphic ifFalse: [ ^ self skip ].
+	SmalltalkImage current isInteractive ifFalse: [ ^ self skip ].
 	widestItem := 'smalltalk-dev:smalltalk-implementation-finder'.
 	self presenter items: { 'st-buddy'. widestItem }.
 	self openWindowOfExtent: 160 @ 100.
@@ -93,7 +93,7 @@ AbWidePopupDropListPresenterTest >> testPopupListWidensToFitWidestItem [
 AbWidePopupDropListPresenterTest >> testPopupListWidensWhenOpeningAbove [
 	"A status bar at the bottom of a low window has little room below, so DropListMorph>>positionList opens the popup above the button."
 
-	SmalltalkImage current isInteractiveGraphic ifFalse: [ ^ self skip ].
+	SmalltalkImage current isInteractive ifFalse: [ ^ self skip ].
 	self presenter items: ((1 to: 10) collect: [ :index |
 			 'smalltalk-dev:smalltalk-implementation-finder-' , index printString ]).
 	self openWindowOfExtent: 160 @ 100.
@@ -108,7 +108,7 @@ AbWidePopupDropListPresenterTest >> testPopupListWidensWhenOpeningAbove [
 { #category : 'tests' }
 AbWidePopupDropListPresenterTest >> testPopupListKeepsButtonWidthForShortItems [
 
-	SmalltalkImage current isInteractiveGraphic ifFalse: [ ^ self skip ].
+	SmalltalkImage current isInteractive ifFalse: [ ^ self skip ].
 	self presenter items: #( 'plan' 'code' ).
 	self openWindowOfExtent: 300 @ 100.
 	self dropListMorph showList.
@@ -118,7 +118,7 @@ AbWidePopupDropListPresenterTest >> testPopupListKeepsButtonWidthForShortItems [
 { #category : 'tests' }
 AbWidePopupDropListPresenterTest >> testPopupListStaysInsideWorld [
 
-	SmalltalkImage current isInteractiveGraphic ifFalse: [ ^ self skip ].
+	SmalltalkImage current isInteractive ifFalse: [ ^ self skip ].
 	self presenter items: { 'smalltalk-dev:smalltalk-implementation-finder' }.
 	self openWindowOfExtent: 160 @ 100.
 	self window adapter widget
