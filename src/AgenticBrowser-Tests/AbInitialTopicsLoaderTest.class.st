@@ -50,9 +50,7 @@ AbInitialTopicsLoaderTest >> loadTopicsFromJson: aString [
 	| file |
 	file := FileSystem memory root / 'ab-init.json'.
 	file writeStreamDo: [ :stream | stream nextPutAll: aString ].
-	^ (AbInitialTopicsLoader new
-		   initJsonFile: file;
-		   yourself) load
+	^ AbInitialTopicsLoader new loadFrom: file
 ]
 
 { #category : 'private' }
@@ -74,11 +72,19 @@ AbInitialTopicsLoaderTest >> assertOnlyValidTopicIsLoadedWith: anInvalidInitialT
 ]
 
 { #category : 'tests' }
-AbInitialTopicsLoaderTest >> testDefaultInitJsonFileReferenceIsInAgenticBrowserDirectory [
+AbInitialTopicsLoaderTest >> testDefaultFileReferenceIsInAgenticBrowserDirectory [
 
 	self
-		assert: AbInitialTopicsLoader new initJsonFile
+		assert: AbInitialTopicsLoader defaultFileReference
 		equals: AbSettings defaultAgenticBrowserRootDirectory / 'ab-init.json'
+]
+
+{ #category : 'tests' }
+AbInitialTopicsLoaderTest >> testInitializeResetsFileName [
+
+	AbInitialTopicsLoader fileName: 'ab-test-init.json'.
+	AbInitialTopicsLoader initialize.
+	self assert: AbInitialTopicsLoader fileName equals: AbInitialTopicsLoader defaultFileName
 ]
 
 { #category : 'tests' }
@@ -233,11 +239,7 @@ AbInitialTopicsLoaderTest >> testLoadIgnoresUnknownKeys [
 { #category : 'tests' }
 AbInitialTopicsLoaderTest >> testLoadAnswersEmptyWhenFileIsMissing [
 
-	| loader |
-	loader := AbInitialTopicsLoader new
-		          initJsonFile: FileSystem memory root / 'missing.json';
-		          yourself.
-	self assert: loader load isEmpty
+	self assert: (AbInitialTopicsLoader new loadFrom: FileSystem memory root / 'missing.json') isEmpty
 ]
 
 { #category : 'tests' }

@@ -10,13 +10,14 @@ Collaborators:
 - AbTopic: I create and configure an instance for each valid entry.
 - AbSettings: I resolve an agentName through its #agentArgumentsPresets.
 - AbWorkingDirectory: I ask it for the package prefix patterns found in a workingDir.
+- AbLocalLogger: I log my warnings through it.
 
 Public API and Key Messages:
-- #load - Answer an Array of new, unregistered AbTopics in file order.
-- #initJsonFile: - Read another file than the default one.
+- #load - Answer an Array of new, unregistered AbTopics in file order, read from the default file.
+- #loadFrom: - Same as #load, but read the given file.
 
 Internal Representation:
-- initJsonFile - Lazy FileReference; ab-init.json in the agentic browser root directory by default.
+- fileName (class inst var) - File name under the agentic browser root; 'ab-init.json' when nil; reset on class initialize. Tests swap it to load their own file.
 
 Implementation Points:
 - Keys of an entry: title (required), agentName (optional; the name of one of the coding agents in AbSettings), workingDir (optional; an existing directory, as an absolute path or a path starting with ~). Unknown keys are ignored.
@@ -24,17 +25,41 @@ Implementation Points:
 Class {
 	#name : 'AbInitialTopicsLoader',
 	#superclass : 'Object',
-	#instVars : [
-		'initJsonFile'
+	#classInstVars : [
+		'fileName'
 	],
 	#category : 'AgenticBrowser-Core',
 	#package : 'AgenticBrowser-Core'
 }
 
 { #category : 'defaults' }
-AbInitialTopicsLoader class >> defaultInitJsonFileReference [
+AbInitialTopicsLoader class >> defaultFileName [
 
-	^ AbSettings defaultAgenticBrowserRootDirectory / 'ab-init.json'
+	^ 'ab-init.json'
+]
+
+{ #category : 'defaults' }
+AbInitialTopicsLoader class >> defaultFileReference [
+
+	^ AbSettings defaultAgenticBrowserRootDirectory / self fileName
+]
+
+{ #category : 'accessing' }
+AbInitialTopicsLoader class >> fileName [
+
+	^ fileName ifNil: [ self defaultFileName ]
+]
+
+{ #category : 'accessing' }
+AbInitialTopicsLoader class >> fileName: aString [
+
+	fileName := aString
+]
+
+{ #category : 'class initialization' }
+AbInitialTopicsLoader class >> initialize [
+
+	fileName := nil
 ]
 
 { #category : 'private' }
@@ -66,18 +91,6 @@ AbInitialTopicsLoader >> hasWorkingDir: anEntryDictionary [
 	^ workingDir notNil and: [ (workingDir isString and: [ workingDir isAllSeparators ]) not ]
 ]
 
-{ #category : 'accessing' }
-AbInitialTopicsLoader >> initJsonFile [
-
-	^ initJsonFile ifNil: [ initJsonFile := self class defaultInitJsonFileReference ]
-]
-
-{ #category : 'accessing' }
-AbInitialTopicsLoader >> initJsonFile: aFileReference [
-
-	initJsonFile := aFileReference
-]
-
 { #category : 'validating' }
 AbInitialTopicsLoader >> invalidReasonOf: anEntry [
 	"Answer why no topic can be created from anEntry, or nil when it is valid."
@@ -107,8 +120,14 @@ AbInitialTopicsLoader >> invalidReasonOfWorkingDir: aWorkingDir [
 { #category : 'loading' }
 AbInitialTopicsLoader >> load [
 
+	^ self loadFrom: self class defaultFileReference
+]
+
+{ #category : 'loading' }
+AbInitialTopicsLoader >> loadFrom: aFileReference [
+
 	| validEntries |
-	validEntries := self readInitialTopicEntries select: [ :each |
+	validEntries := (self readInitialTopicEntriesFrom: aFileReference) select: [ :each |
 		                | invalidReason |
 		                invalidReason := self invalidReasonOf: each.
 		                invalidReason ifNotNil: [
@@ -118,11 +137,11 @@ AbInitialTopicsLoader >> load [
 ]
 
 { #category : 'private' }
-AbInitialTopicsLoader >> readInitialTopicEntries [
+AbInitialTopicsLoader >> readInitialTopicEntriesFrom: aFileReference [
 
 	| json entries |
-	self initJsonFile exists ifFalse: [ ^ #() ].
-	json := [ STONJSON fromString: self initJsonFile contents ]
+	aFileReference exists ifFalse: [ ^ #() ].
+	json := [ STONJSON fromString: aFileReference contents ]
 		        on: Error
 		        do: [ :e |
 			        self logWarning: ('cannot read the file: {1}' format: { e messageText }).
@@ -140,7 +159,13 @@ AbInitialTopicsLoader >> readInitialTopicEntries [
 { #category : 'private' }
 AbInitialTopicsLoader >> logWarning: aString [
 
-	Transcript crShow: ('{1}: {2}' format: { self initJsonFile basename. aString })
+	self logger warn: ('AbInitialTopicsLoader: {1}' format: { aString })
+]
+
+{ #category : 'accessing' }
+AbInitialTopicsLoader >> logger [
+
+	^ AbLocalLogger new
 ]
 
 { #category : 'private' }

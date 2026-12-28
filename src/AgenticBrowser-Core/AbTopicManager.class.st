@@ -4,7 +4,7 @@ I am the singleton registry and persistence manager for all AbTopic instances.
 Responsibility:
 - I maintain the collection of active topics keyed by their topicId.
 - I persist topics to and load them from a Fuel binary file (ab-topics.fuel).
-- When ab-topics.fuel does not exist on load and I have no topics yet, I register the initial topics described in ab-init.json.
+- When ab-topics.fuel does not exist on load and the default instance has no topics yet, I replace it with a new instance holding the initial topics described in ab-init.json.
 - I announce AbTopicAdded when a topic is registered.
 - I announce AbTopicRemoved when a topic is removed.
 - I clean up (stop watching, disconnect) topics on removal or image re-initialization.
@@ -190,27 +190,30 @@ AbTopicManager class >> shutDown: isImageQuitting [
 { #category : 'persistence' }
 AbTopicManager class >> load [
 
-	self loadDefaultFrom: self defaultFileReference ifAbsentAddTopicsBy: AbInitialTopicsLoader new
+	self loadDefaultFrom: self defaultFileReference
 ]
 
 { #category : 'persistence' }
-AbTopicManager class >> loadDefaultFrom: aFileReference ifAbsentAddTopicsBy: anInitialTopicsLoader [
+AbTopicManager class >> loadDefaultFrom: aFileReference [
 
-	| newDefault |
-	aFileReference exists ifFalse: [
-		self default addInitialTopicsBy: anInitialTopicsLoader.
-		^ self ].
-	default ifNotNil: [
-		default cleanupAllTopics.
-		default stopMonitoring ].
-	newDefault := self loadFrom: aFileReference.
-	self defaultLoaded: newDefault
+	aFileReference exists ifTrue: [ ^ self defaultLoaded: (self loadFrom: aFileReference) ].
+	"Keep topics that are not saved yet, e.g. when AgenticBrowser is reopened before the first save."
+	(default isNotNil and: [ default topics isNotEmpty ]) ifTrue: [ ^ self ].
+	self defaultLoaded: self newWithInitialTopics
 ]
 
 { #category : 'persistence' }
 AbTopicManager class >> loadFrom: aFileReference [
 
 	^ FLMaterializer materializeFromFileNamed: aFileReference fullName
+]
+
+{ #category : 'instance creation' }
+AbTopicManager class >> newWithInitialTopics [
+
+	^ self new
+		  addInitialTopics;
+		  yourself
 ]
 
 { #category : 'persistence' }
@@ -239,11 +242,9 @@ AbTopicManager >> saveTo: aFileReference [
 ]
 
 { #category : 'operations' }
-AbTopicManager >> addInitialTopicsBy: anInitialTopicsLoader [
-	"Do nothing when I already have topics. Without this check, reopening AgenticBrowser before the first save would add the initial topics again."
+AbTopicManager >> addInitialTopics [
 
-	self topics ifNotEmpty: [ ^ self ].
-	anInitialTopicsLoader load do: [ :each | self addTopic: each ]
+	AbInitialTopicsLoader new load do: [ :each | self addTopic: each ]
 ]
 
 { #category : 'operations' }
