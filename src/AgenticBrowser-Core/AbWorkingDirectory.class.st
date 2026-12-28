@@ -15,6 +15,7 @@ Collaborators:
 - TonelWriter: I use it to write class and package .st files.
 
 Public API and Key Messages:
+- AbWorkingDirectory class>>#detectPackagePrefixesFromDirectory: - Answer the package prefix patterns (e.g. 'Foo-*') of the packages under the directory's src/.
 - #path - The FileReference for the topic's working directory root.
 - #sourcePath - path / srcDirectory (e.g. .../MyTopic-abc123/src).
 - #ensureExists - Create the directory if it does not exist; seeds it from the topic-template via AbTopicTemplateDirectory.
@@ -37,6 +38,33 @@ Class {
 	#category : 'AgenticBrowser-Core',
 	#package : 'AgenticBrowser-Core'
 }
+
+{ #category : 'private' }
+AbWorkingDirectory class >> addDetectedPrefixForDirectoryName: name into: prefixes [
+
+	| hyphenPos base |
+	(name beginsWith: 'BaselineOf') ifTrue: [
+		prefixes add: name.
+		^ self ].
+	hyphenPos := name indexOf: $-.
+	hyphenPos > 1 ifFalse: [ ^ self ].
+	base := name copyFrom: 1 to: hyphenPos - 1.
+	prefixes add: base , '-*'
+]
+
+{ #category : 'package prefixes' }
+AbWorkingDirectory class >> detectPackagePrefixesFromDirectory: aPathString [
+
+	| dir srcDir prefixes |
+	dir := aPathString asFileReference.
+	dir exists ifFalse: [ ^ #() ].
+	prefixes := Set new.
+	srcDir := dir / 'src'.
+	srcDir exists ifFalse: [ ^ #() ].
+	srcDir directories do: [ :sub |
+		self addDetectedPrefixForDirectoryName: sub basename into: prefixes ].
+	^ prefixes asArray
+]
 
 { #category : 'instance creation' }
 AbWorkingDirectory class >> forTopic: anAbTopic [

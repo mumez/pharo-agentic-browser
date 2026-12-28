@@ -263,19 +263,96 @@ AbTopicManagerTest >> testForTestReturnsSameInstance [
 	self assert: AbTopicManager forTest == AbTopicManager forTest
 ]
 
-{ #category : 'tests' }
-AbTopicManagerTest >> testLoadDoesNothingWhenPersistenceFileDoesNotExist [
+{ #category : 'private' }
+AbTopicManagerTest >> withInitialTopicTitled: aString do: aBlock [
+	"Evaluate aBlock with a temporary directory while the default file of AbInitialTopicsLoader is a test file describing one topic."
 
-	| previousTopicsCount |
-	"This test works because AbTopicManager forTest != AbTopicManager default.
-	 We only need to confirm load doesn't raise when the file is absent."
-	AbTopicManager defaultFileReference exists ifTrue: [ ^ self skip ].
-	previousTopicsCount := AbTopicManager default topics size.
-	"Should silently do nothing when file does not exist"
-	[ AbTopicManager load ]
-		on: Error
-		do: [ :e | self fail: 'load raised error when file absent: ' , e messageText ].
-	self assert: AbTopicManager default topics size equals: previousTopicsCount
+	AbInitialTopicsLoader fileName: 'ab-test-init.json'.
+	[
+	| initialTopicsFile |
+	initialTopicsFile := AbInitialTopicsLoader defaultFileReference.
+	initialTopicsFile parent ensureCreateDirectory.
+	initialTopicsFile ensureDelete.
+	initialTopicsFile writeStreamDo: [ :stream |
+		stream nextPutAll: ('\{"initialTopics": [\{"title": "{1}"\}]\}' format: { aString }) ].
+	self withTempDirectoryDo: aBlock ] ensure: [
+		AbInitialTopicsLoader defaultFileReference ensureDelete.
+		AbInitialTopicsLoader fileName: nil ]
+]
+
+{ #category : 'asserting' }
+AbTopicManagerTest >> assertDefaultTopicTitles: anArray [
+
+	self assert: (AbTopicManager default topics collect: [ :each | each title ]) equals: anArray
+]
+
+{ #category : 'tests' }
+AbTopicManagerTest >> testLoadDefaultAddsInitialTopicsWhenPersistenceFileDoesNotExist [
+
+	AbTopicManager default: AbTopicManager new.
+	self withInitialTopicTitled: 'ab-test-Initial' do: [ :root |
+		AbTopicManager loadDefaultFrom: root / 'missing.fuel'.
+		self assertDefaultTopicTitles: #( 'ab-test-Initial' ) ]
+]
+
+{ #category : 'tests' }
+AbTopicManagerTest >> testLoadDefaultAddsInitialTopicsWhenThereIsNoDefault [
+
+	AbTopicManager default: nil.
+	self withInitialTopicTitled: 'ab-test-Initial' do: [ :root |
+		AbTopicManager loadDefaultFrom: root / 'missing.fuel'.
+		self assertDefaultTopicTitles: #( 'ab-test-Initial' ) ]
+]
+
+{ #category : 'tests' }
+AbTopicManagerTest >> testLoadDefaultWithInitialTopicsStartsMonitoringAndAnnouncesAbTopicManagerLoaded [
+
+	| previousDefault received |
+	previousDefault := AbTopicManager new.
+	previousDefault startMonitoring.
+	AbTopicManager default: previousDefault.
+	AbTopicManager announcer when: AbTopicManagerLoaded do: [ :ann | received := ann topicManager ] for: self.
+	self withInitialTopicTitled: 'ab-test-Initial' do: [ :root |
+		AbTopicManager loadDefaultFrom: root / 'missing.fuel'.
+		self assert: received identicalTo: AbTopicManager default.
+		self assert: AbTopicManager default isMonitoring.
+		self deny: previousDefault isMonitoring ]
+]
+
+{ #category : 'tests' }
+AbTopicManagerTest >> testLoadDefaultDoesNotAddInitialTopicsWhenDefaultHasTopics [
+
+	| manager |
+	manager := AbTopicManager new.
+	AbTopicManager default: manager.
+	manager addTopic: (self newTopic: 'Existing').
+	self withInitialTopicTitled: 'ab-test-Initial' do: [ :root |
+		AbTopicManager loadDefaultFrom: root / 'missing.fuel'.
+		self assert: AbTopicManager default identicalTo: manager.
+		self assertDefaultTopicTitles: #( 'ab-test-Existing' ) ]
+]
+
+{ #category : 'tests' }
+AbTopicManagerTest >> testLoadDefaultDoesNotAddInitialTopicsWhenPersistenceFileExists [
+	"An empty saved manager means the user removed all topics, so the initial ones must not come back."
+
+	AbTopicManager default: AbTopicManager new.
+	self withInitialTopicTitled: 'ab-test-Initial' do: [ :root |
+		| file |
+		file := root / 'ab-topics.fuel'.
+		AbTopicManager new saveTo: file.
+		AbTopicManager loadDefaultFrom: file.
+		self assert: AbTopicManager default topics isEmpty ]
+]
+
+{ #category : 'tests' }
+AbTopicManagerTest >> testLoadDefaultHasNoTopicsWhenNeitherFileExists [
+
+	AbTopicManager default: AbTopicManager new.
+	self withInitialTopicTitled: 'ab-test-Initial' do: [ :root |
+		AbInitialTopicsLoader defaultFileReference ensureDelete.
+		AbTopicManager loadDefaultFrom: root / 'missing.fuel'.
+		self assert: AbTopicManager default topics isEmpty ]
 ]
 
 { #category : 'tests' }
