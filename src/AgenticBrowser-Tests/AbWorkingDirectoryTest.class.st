@@ -387,3 +387,31 @@ AbWorkingDirectoryTest >> testEnsureExistsLeavesAnExistingDirectoryUnassigned [
 		root exists ifTrue: [ root deleteAll ].
 		AbSettings initialize ]
 ]
+
+{ #category : 'tests' }
+AbWorkingDirectoryTest >> testDetectPackagePrefixesFromDirectoryWithSrc [
+
+	self withTempDirectoryDo: [ :root |
+		| prefixes |
+		(root / 'src' / 'ACP-Core') ensureCreateDirectory.
+		(root / 'src' / 'ACP-UI') ensureCreateDirectory.
+		(root / 'src' / 'BaselineOfACP') ensureCreateDirectory.
+		prefixes := AbWorkingDirectory detectPackagePrefixesFromDirectory: root fullName.
+		self assert: (prefixes includes: 'ACP-*').
+		self assert: (prefixes includes: 'BaselineOfACP') ]
+]
+
+{ #category : 'tests' }
+AbWorkingDirectoryTest >> testDetectPackagePrefixesReturnsEmptyForNoSrcDir [
+
+	self withTempDirectoryDo: [ :root |
+		self assert: (AbWorkingDirectory detectPackagePrefixesFromDirectory: root fullName) isEmpty ]
+]
+
+{ #category : 'tests' }
+AbWorkingDirectoryTest >> testDetectPackagePrefixesReturnsEmptyForNonExistentDir [
+
+	| prefixes |
+	prefixes := AbWorkingDirectory detectPackagePrefixesFromDirectory: '/nonexistent/path'.
+	self assert: prefixes isEmpty
+]

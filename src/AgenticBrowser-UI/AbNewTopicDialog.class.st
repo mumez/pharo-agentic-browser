@@ -3,11 +3,12 @@ I am a modal dialog for creating a new AbTopic.
 
 Responsibility:
 - I collect a topic title, an agent selection, and an optional working directory path from the user.
-- When a working directory is provided I scan its src/ subdirectory to auto-detect package prefix patterns (e.g. 'Foo-*') and pre-populate the new topic's packagePrefixes.
+- When a working directory is provided I pre-populate the new topic's packagePrefixes with the prefix patterns AbWorkingDirectory detects in it.
 - On OK I build and expose an AbTopic instance; the caller (AbTopicListPresenter) registers it with AbTopicManager.
 
 Collaborators:
 - AbTopic: I create and configure a new instance on confirmation.
+- AbWorkingDirectory: I ask it for the package prefix patterns (e.g. 'Foo-*') found in the chosen directory.
 - AbTopicListPresenter: It opens me modally and reads the resulting #topic.
 - AbDialog: My superclass providing the modal window infrastructure.
 
@@ -33,19 +34,6 @@ Class {
 	#category : 'AgenticBrowser-UI',
 	#package : 'AgenticBrowser-UI'
 }
-
-{ #category : 'private' }
-AbNewTopicDialog >> addDetectedPrefixForDirectoryName: name into: prefixes [
-
-	| hyphenPos base |
-	(name beginsWith: 'BaselineOf') ifTrue: [
-		prefixes add: name.
-		^ self ].
-	hyphenPos := name indexOf: $-.
-	hyphenPos > 1 ifFalse: [ ^ self ].
-	base := name copyFrom: 1 to: hyphenPos - 1.
-	prefixes add: base , '-*'
-]
 
 { #category : 'accessing' }
 AbNewTopicDialog >> agentDropList [
@@ -99,20 +87,6 @@ AbNewTopicDialog >> defaultLayout [
 		  yourself
 ]
 
-{ #category : 'operations' }
-AbNewTopicDialog >> detectPackagePrefixesFromDirectory: aPathString [
-
-	| dir srcDir prefixes |
-	dir := aPathString asFileReference.
-	dir exists ifFalse: [ ^ #() ].
-	prefixes := Set new.
-	srcDir := dir / 'src'.
-	srcDir exists ifFalse: [ ^ #() ].
-	srcDir directories do: [ :sub |
-		self addDetectedPrefixForDirectoryName: sub basename into: prefixes ].
-	^ prefixes asArray
-]
-
 { #category : 'initialization' }
 AbNewTopicDialog >> initializePresenters [
 
@@ -161,7 +135,7 @@ AbNewTopicDialog >> onOkClicked [
 	dirPath := self workingDirField text trimBoth.
 	dirPath ifNotEmpty: [
 		self topic workingDirectoryPath: dirPath.
-		detectedPrefixes := self detectPackagePrefixesFromDirectory: dirPath.
+		detectedPrefixes := AbWorkingDirectory detectPackagePrefixesFromDirectory: dirPath.
 		self topic packagePrefixes: detectedPrefixes ].
 	self withWindowDo: [ :w | w close ]
 ]
